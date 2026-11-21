@@ -2145,11 +2145,11 @@ body.personal-view :is(#desktop-dock, #mobile-nav-toggle){ display:none !importa
   padding:3px 10px; border-radius:var(--r-md); background:rgba(255,255,255,.5);
   color:#7a6a8a; font-size:11px; font-weight:700; backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px);
 }
-.village-clock{ font-family:'Pixelify Sans', 'Nunito', sans-serif; }
-.village-clock b{ font-size:16px; font-weight:700; letter-spacing:.5px; }
+.village-clock{ font-family:'VT323', 'Nunito', sans-serif; font-size:15px; font-weight:400; }
+.village-clock b{ font-size:22px; font-weight:400; letter-spacing:1px; }
 /* under the clock: what's left to spend today — one pixel-font word, no frame */
 .village-left{ position:absolute; z-index:3; top:calc(54px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right));
-  font-family:'Pixelify Sans', 'Nunito', sans-serif; font-weight:700; font-size:18px; color:#fff; letter-spacing:.5px;
+  font-family:'VT323', 'Nunito', sans-serif; font-weight:400; font-size:24px; color:#fff; letter-spacing:1px;
   text-shadow:0 1px 2px rgba(40,30,40,.5), 0 0 6px rgba(40,30,40,.25); pointer-events:none; }
 .village-left.over{ color:#ffb3c4; }
 .village-left[hidden]{ display:none; }
