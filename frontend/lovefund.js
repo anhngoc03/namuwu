@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var st = { period: null, data: null, sel: null, busy: false };
+  var st = { period: null, data: null, sel: null };
   var $ = function (id) { return document.getElementById(id); };
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var money = function (n) { var v = Math.round(n || 0); return (v < 0 ? '−' : '') + formatThousands(Math.abs(v)) + 'đ'; };
@@ -41,7 +41,7 @@
     var d = st.data; if (!d) return;
     var p = d.period, P = plan(), today = d.today;
     $('lf-month').textContent = MONTHS[Number(p.slice(5, 7)) - 1] + ' ' + p.slice(0, 4);
-    $('lf-level').innerHTML = '<span>Fund this month <b>' + money(d.level) + '</b>' + (d.carry ? ' <em class="' + (d.carry < 0 ? 'neg' : 'pos') + '">' + (d.carry > 0 ? '+ ' : '− ') + money(Math.abs(d.carry)) + ' from before</em>' : '') + '</span>' +
+    $('lf-level').innerHTML = '<span>Fund this month <b>' + money(d.level) + '</b></span>' +
       '<button type="button" class="lf-set" id="lf-set">' + (d.level ? 'Change' : 'Set the fund') + '</button>' +
       '<form class="lf-setform" id="lf-setform" hidden><input type="text" inputmode="numeric" id="lf-setval" placeholder="e.g. 6.000.000" value="' + (d.level ? formatThousands(d.level) : '') + '"><button class="pill-btn" type="submit">Save</button><small>from this month on</small></form>';
     if (!st.sel || st.sel.slice(0, 7) !== p) st.sel = today.slice(0, 7) === p ? today : p + '-01';
@@ -73,13 +73,14 @@
     // the chosen day
     var list = d.entries.filter(function (e) { return e.day === sel.date; });
     var dl = new Date(sel.date + 'T00:00:00'), left = sel.allow - sel.spent;
-    $('lf-day').innerHTML = '<div class="lf-day-title">' + dl.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>' +
+    // the add box stays put (only the part above it is redrawn), so after Enter it keeps the focus and the keyboard
+    if (!$('lf-add')) $('lf-day').innerHTML = '<div id="lf-day-info"></div><form class="lf-add" id="lf-add"><input type="text" inputmode="numeric" id="lf-amount" placeholder="Amount (đ)" autocomplete="off"><button class="pill-btn" type="submit">+ Spent</button></form>';
+    $('lf-day-info').innerHTML = '<div class="lf-day-title">' + dl.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>' +
       '<div class="lf-day-nums"><div><small>May spend</small><b>' + money(sel.allow) + '</b></div><div><small>Spent</small><b>' + money(sel.spent) + '</b></div>' +
       '<div><small>' + (left < 0 ? 'Over' : 'Left') + '</small><b class="' + (left < 0 ? 'neg' : 'pos') + '">' + money(Math.abs(left)) + '</b></div></div>' +
       '<div class="lf-list">' + (list.length ? list.map(function (e) {
         return '<div class="lf-item"><span>' + money(e.amount) + '</span><button type="button" data-edit="' + e.id + '" aria-label="Change">✎</button><button type="button" data-del="' + e.id + '" aria-label="Remove">✕</button></div>';
       }).join('') : '<p class="lf-none">Nothing spent this day</p>') + '</div>' +
-      '<form class="lf-add" id="lf-add"><input type="text" inputmode="numeric" id="lf-amount" placeholder="Amount (đ)" autocomplete="off"><button class="pill-btn" type="submit">+ Spent</button></form>' +
       (d.level || d.carry ? '' : '<p class="lf-none">Set this month’s fund first, then the days fill in.</p>');
   }
 
@@ -89,9 +90,10 @@
     call('getLoveFund', st.period).then(function (d) { st.data = d; st.period = d.period; render(); })
       .catch(function (e) { $('lf-day').innerHTML = '<p class="lf-none">' + icdEscape(e.message) + '</p>'; });
   }
-  function apply(promise) {
-    if (st.busy) return; st.busy = true;
-    promise.then(function (d) { st.data = d; render(); }).catch(function (e) { toast(e.message); }).then(function () { st.busy = false; });
+  // changes go one after another (typing amounts quickly, Enter after each, loses none of them)
+  st.q = Promise.resolve();
+  function apply(run) {
+    st.q = st.q.then(run).then(function (d) { st.data = d; render(); }).catch(function (e) { toast(e.message); });
   }
   window.loveFundOpen = function () {
     var w = $('love-fund'); w.classList.add('on'); requestAnimationFrame(function () { w.classList.add('in'); });
@@ -117,14 +119,14 @@
       if (ed) {
         var cur = st.data.entries.filter(function (x) { return x.id === Number(ed.dataset.edit); })[0];
         var v = prompt('Amount (đ)', cur ? formatThousands(cur.amount) : ''); if (v == null) return;
-        if (digits(v)) apply(call('updateLoveFundSpend', Number(ed.dataset.edit), digits(v), st.period));
+        if (digits(v)) apply(function () { return call('updateLoveFundSpend', Number(ed.dataset.edit), digits(v), st.period); });
       }
-      if (del && confirm('Remove this?')) apply(call('deleteLoveFundSpend', Number(del.dataset.del), st.period));
+      if (del && confirm('Remove this?')) apply(function () { return call('deleteLoveFundSpend', Number(del.dataset.del), st.period); });
     });
     body.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (e.target.id === 'lf-add') { var a = digits($('lf-amount').value); if (!a) { toast('Type an amount'); return; } apply(call('addLoveFundSpend', st.sel, a, st.period)); }
-      if (e.target.id === 'lf-setform') { var v = digits($('lf-setval').value); apply(call('saveLoveFundLevel', v, st.period)); }
+      if (e.target.id === 'lf-add') { var a = digits($('lf-amount').value); if (!a) { toast('Type an amount'); return; } var day = st.sel, per = st.period; $('lf-amount').value = ''; $('lf-amount').focus(); apply(function () { return call('addLoveFundSpend', day, a, per); }); }
+      if (e.target.id === 'lf-setform') { var v = digits($('lf-setval').value); apply(function () { return call('saveLoveFundLevel', v, st.period); }); }
     });
   });
 })();

@@ -2240,9 +2240,9 @@ const fundLevelAt_ = (levels, p) => levels.reduce((v, l) => (l.from <= p ? Numbe
 async function getLoveFund(env, [period]) {
   const today = vnNow_().date, p = /^\d{4}-\d{2}$/.test(String(period || '')) ? period : today.slice(0, 7);
   const levels = await fundLevels_(env), start = levels.length ? levels[0].from : null;
-  // left over / overspent in the months before this one — this year only: a new year starts from 0
+  // left over / overspent in all the months before this one (it keeps adding up, across years too)
   let carry = 0;
-  const from = start && (start > p.slice(0, 4) + '-01' ? start : p.slice(0, 4) + '-01');
+  const from = start;
   if (from && from < p) {
     const rows = await sb(env, 'love_fund_spend?day=gte.' + from + '-01&day=lt.' + p + '-01&select=day,amount&limit=50000').catch(fundMissing_);
     const spent = {}; rows.forEach((r) => { const m = r.day.slice(0, 7); spent[m] = (spent[m] || 0) + Number(r.amount); });
