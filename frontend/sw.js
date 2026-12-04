@@ -6,7 +6,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Henlo ✿', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Namuwu ✿', {
     body: d.body || '',
     icon: '/images/icon-192.png',
     badge: '/images/favicon.png',

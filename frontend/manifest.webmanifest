@@ -1,11 +1,11 @@
 {
-  "name": "Henlo namu",
-  "short_name": "Henlo",
+  "name": "Namuwu",
+  "short_name": "Namuwu",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fffaea",
-  "theme_color": "#ffb6c1",
+  "background_color": "#fdf6e6",
+  "theme_color": "#765044",
   "icons": [
     { "src": "/images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

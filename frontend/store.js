@@ -1,5 +1,5 @@
 /**
- * store.js — the corner shop in the village. A cashier waits behind the till (the 3D room behind the page);
+ * store.js — the corner shop. The cashier talks in a bubble;
  * on one side "Shelves" opens the goods (every dish from foodart.js), the basket in the corner holds what you picked, and paying
  * empties it. The basket is kept on this device (localStorage), nothing is sent anywhere.
  */

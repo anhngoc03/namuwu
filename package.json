@@ -2,12 +2,5 @@
   "name": "namuwu",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Pages site: static frontend/ + Pages Functions in functions/",
-  "devDependencies": {
-    "esbuild": "^0.24.0",
-    "three": "^0.170.0"
-  },
-  "scripts": {
-    "build": "esbuild src/village3d.js --bundle --minify --format=iife --target=es2019 --legal-comments=eof --outfile=frontend/village3d.js"
-  }
+  "description": "Cloudflare Pages site: static frontend/ + Pages Functions in functions/"
 }

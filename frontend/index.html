@@ -3,51 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Henlo</title>
+  <title>Namuwu</title>
   <link rel="icon" type="image/png" href="/images/favicon.png">
   <link rel="apple-touch-icon" href="/images/icon-192.png">
   <!-- name + icon when the site is installed as an app (Chrome "Install", Add to Home Screen) -->
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#ffb6c1">
+  <meta name="theme-color" content="#765044">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=45">
+  <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=47">
+  <link rel="stylesheet" href="/cute.css?v=47">
   <script src="/theme.js"></script>
 </head>
 <body>
 
 
-  <!-- ===== Mobile: bare tomato icon (top-left, slides to top-right as the
-       drawer opens) + scrim + drawer. Placed as DIRECT children of <body> —
-       NOT inside #app-screen — because #app-screen is a ".screen" that gets
-       transitioned with a transform, and a transform on an ancestor turns
-       "position: fixed" descendants into something scoped to that ancestor's
-       box instead of the real viewport. Keeping these at the body level is
-       what makes them actually cover the whole screen edge-to-edge. ===== -->
-  <button id="mobile-nav-toggle" class="mobile-nav-toggle" aria-label="Open menu">
-    <img src="/images/favicon.png" alt="" class="mobile-nav-toggle-icon">
-  </button>
-  <div id="mobile-nav-scrim" class="mobile-nav-scrim"></div>
-  <nav id="mobile-nav-drawer" class="mobile-nav-drawer">
-    <button class="app-nav-link active" data-nav-section="home">Home</button>
-
-    <button class="app-nav-link" data-nav-section="personal">Village</button>
-
-    <div class="theme-switch-row"><span>Theme</span><button type="button" class="theme-switch" aria-label="Light / dark mode"><span class="ts-knob"></span><span class="ts-sun">☼</span><span class="ts-moon">☾</span></button></div>
-  </nav>
-
-  <!-- ===== Desktop: floating pill dock (bottom-center), text-only — unchanged ===== -->
-  <nav id="desktop-dock" class="desktop-dock">
-    <button class="app-nav-link active" data-nav-section="home">Home</button>
-    <button class="app-nav-link" data-nav-section="personal">Village</button>
-    <button type="button" class="theme-switch" aria-label="Light / dark mode"><span class="ts-knob"></span><span class="ts-sun">☼</span><span class="ts-moon">☾</span></button>
-  </nav>
-
-  <!-- ===== Expense tool's own mobile tab bar — ALSO a direct child of <body>
-       for the same reason as the nav elements above (fixed-position only
-       truly sticks to the real viewport bottom when it isn't nested inside
-       the transformed #app-screen). app.js shows/hides it (class "visible")
-       whenever expense-view becomes the active/inactive view. ===== -->
+  <!-- ===== Expense's own mobile tab bar — a direct child of <body> (fixed-position only
+       sticks to the real viewport bottom outside the transformed #app-screen).
+       app.js shows it only on the Expense page. ===== -->
   <div id="expense-mobile-tabbar" class="expense-mobile-tabbar">
     <button class="expense-mobile-tab-btn active" data-tab="overview"><span>Overview</span></button>
     <button class="expense-mobile-tab-btn" data-tab="calendar"><span>Calendar</span></button>
@@ -56,38 +30,9 @@
     <button class="expense-mobile-tab-btn" data-tab="budget"><span>Budget</span></button>
   </div>
 
-  <div id="flower-field"></div>
   <div id="toast" class="toast"></div>
   <div id="top-toast" class="top-toast"></div>
-  <div id="footer-credit">created by namu •˖*</div>
 
-  <!-- ===== Personal › the village, full screen (village.js). Body level for the same
-       reason as the nav above (position:fixed must cover the real viewport).
-       Locked = picture only; clock, 🍅 = back to Home, ✮⋆˙ = password. ===== -->
-  <div class="village" id="village">
-    <div class="village-stage" id="village-stage"></div>
-    <div class="village-labels" id="village-labels"></div>
-    <!-- what's left to spend today (anyone sees it): this month's non-repeating budgets ÷ days − spent today -->
-    <div class="village-left" id="village-left" hidden></div>
-    <div class="village-corner">
-      <!-- a pixel heart (block-game style), no frame: opens the little page made for them -->
-      <a class="village-heart" href="https://claude.ai/artifact/Tmj9xtqiFbZqu7VzyALZDn" target="_blank" rel="noopener" aria-label="♡">
-        <svg viewBox="0 0 9 8" width="27" height="24" shape-rendering="crispEdges" aria-hidden="true">
-          <path fill="#7a1f3a" d="M1 0h2v1H1zM6 0h2v1H6zM0 1h1v3H0zM8 1h1v3H8zM3 1h1v1H3zM5 1h1v1H5zM4 2h1v1H4zM1 4h1v1H1zM7 4h1v1H7zM2 5h1v1H2zM6 5h1v1H6zM3 6h1v1H3zM5 6h1v1H5zM4 7h1v1H4z"/>
-          <path fill="#ff5a87" d="M1 1h2v1H1zM6 1h2v1H6zM1 2h3v2H1zM5 2h3v2H5zM4 3h1v1H4zM2 4h5v1H2zM3 5h3v1H3zM4 6h1v1H4z"/>
-          <path fill="#ffb3c7" d="M1 1h1v2H1zM2 1h1v1H2z"/>
-        </svg>
-      </a>
-      <div class="village-clock" id="village-clock"></div>
-      <button type="button" class="village-btn village-only-open" id="village-theme">◐</button>
-      <button type="button" class="village-btn village-only-open" id="village-gear">⚙︎</button>
-      <button type="button" class="village-btn village-star" id="village-star">✮⋆˙</button>
-    </div>
-  </div>
-  <!-- inside a house: its room behind the page (village.js → Village3D.room) + the walk-in fade -->
-  <div class="room-bg" id="room-bg"></div>
-  <img class="room-cat" id="room-cat" src="/images/cats.webp" alt="" draggable="false">
-  <div class="village-fade" id="village-fade"></div>
   <!-- ===== Love › the album book (love.js): cover → pages (info on top, photo below) ===== -->
   <div class="lb-wrap" id="love-book">
     <div class="lb-bar">
@@ -146,10 +91,12 @@
     </div>
   </div>
   <div class="love-upload" id="love-upload"><span class="love-upload-text"></span><span class="love-upload-bar"><i></i></span></div>
-  <!-- inside a Personal feature (Work, Money…): back to the village / Home -->
-  <div class="personal-bar" id="personal-bar">
-    <button type="button" class="village-btn" id="personal-back">‹</button>
-  </div>
+  <!-- the fabric band on top of every page (deco.js draws it); Home writes "Namuwu" on it -->
+  <header class="nm-band" id="nm-band">
+    <canvas id="nm-band-cv" aria-hidden="true"></canvas>
+    <h1 class="nm-brand"><span>Namuwu</span></h1>
+    <button type="button" class="nm-back" id="nm-back" aria-label="Home">‹</button>
+  </header>
   <!-- Money only: the yearly budget (yearbudget.js shows it while the Money page is open) -->
   <button type="button" class="yb-btn" id="yb-open" aria-label="Yearly budget" hidden>ᯓ★</button>
 
@@ -168,6 +115,25 @@
     <main class="page-container">
 
       <div id="menu-view" class="app-view">
+        <section class="nm-intro">
+          <p class="nm-tagline">。°˖ have a good day<a class="nm-star" id="nm-star" href="#" role="button" aria-label="Log in">✮</a>⋆˙</p>
+          <div class="nm-row">
+            <!-- a pixel heart: opens the little page made for them -->
+            <a class="nm-pill nm-round nm-heart" href="https://claude.ai/artifact/Tmj9xtqiFbZqu7VzyALZDn" target="_blank" rel="noopener" aria-label="♡">
+              <svg viewBox="0 0 9 8" width="22" height="20" shape-rendering="crispEdges" aria-hidden="true">
+                <path fill="#7a1f3a" d="M1 0h2v1H1zM6 0h2v1H6zM0 1h1v3H0zM8 1h1v3H8zM3 1h1v1H3zM5 1h1v1H5zM4 2h1v1H4zM1 4h1v1H1zM7 4h1v1H7zM2 5h1v1H2zM6 5h1v1H6zM3 6h1v1H3zM5 6h1v1H5zM4 7h1v1H4z"/>
+                <path fill="#ff5a87" d="M1 1h2v1H1zM6 1h2v1H6zM1 2h3v2H1zM5 2h3v2H5zM4 3h1v1H4zM2 4h5v1H2zM3 5h3v1H3zM4 6h1v1H4z"/>
+                <path fill="#ffb3c7" d="M1 1h1v2H1zM2 1h1v1H2z"/>
+              </svg>
+            </a>
+            <div class="nm-pill nm-clock" id="nm-clock"></div>
+            <!-- what's left to spend today (anyone sees it) -->
+            <div class="nm-pill nm-left" id="nm-left" hidden title="Left to spend today"><small>today</small><b></b></div>
+            <button type="button" class="nm-pill nm-round theme-switch nm-theme" id="nm-theme" aria-label="Light / dark mode"><span class="ts-sun">☼</span><span class="ts-moon">☾</span></button>
+            <button type="button" class="nm-pill nm-round nm-only-in" id="nm-gear" aria-label="Settings" hidden>⚙︎</button>
+          </div>
+        </section>
+
         <section class="home-section">
           <div class="home-greeting">
             <button type="button" class="home-greeting-avatar" id="home-avatar-btn" aria-label="Change photo and name">
@@ -176,7 +142,7 @@
               <span class="home-avatar-edit">✎</span>
             </button>
             <div>
-              <h1 class="home-greeting-title" id="home-greeting-title">Henlo ✿</h1>
+              <h1 class="home-greeting-title" id="home-greeting-title">Hello ✿</h1>
               <p class="home-greeting-sub" id="home-greeting-sub">My deadline isn't done, but I'm sure done ✿</p>
             </div>
           </div>
@@ -219,126 +185,97 @@
           </div>
         </section>
 
-        <section class="content-section tools">
-          <div class="section-header">
-            <h2 class="section-title">Tools</h2>
-            <p class="section-desc">Useful things for everyday use.</p>
-          </div>
-          <div class="nav-card-grid">
-            <button id="open-symbols" class="nav-card" data-accent="lavender">
-              <span class="nav-card-emoji">✿</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Symbols</div>
-                <div class="nav-card-desc">Copy useful symbols and kaomoji</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+        <section class="nm-due nm-only-in" id="nm-due" hidden>
+          <div class="nm-sec-head"><h2>Due soon</h2><button type="button" class="nm-link" id="nm-due-work">Work →</button></div>
+          <div class="nm-due-list" id="nm-due-list"></div>
+        </section>
+
+        <section class="nm-sec nm-only-in" hidden>
+          <div class="nm-sec-head"><h2>Personal</h2></div>
+          <div class="nm-grid">
+            <button type="button" id="open-work" class="nm-card">
+              <i class="nm-ic" data-sticker="clip"></i>
+              <b>Work</b><small>Tasks, timers &amp; stats</small>
             </button>
-            <button id="open-datediff" class="nav-card" data-accent="blue">
-              <span class="nav-card-emoji">ִ ࣪𖤐</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Day Counter</div>
-                <div class="nav-card-desc">Count the days between two dates</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="open-expense" class="nm-card">
+              <i class="nm-ic" data-sticker="coin"></i>
+              <b>Money</b><small>Spending, budgets, income</small>
             </button>
-            <button id="open-converter" class="nav-card" data-accent="blue">
-              <span class="nav-card-emoji">⇄</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">PDF Converter</div>
-                <div class="nav-card-desc">Images, Word, Excel &amp; PowerPoint to PDF</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="open-calendar" class="nm-card">
+              <i class="nm-ic" data-sticker="moon"></i>
+              <b>Calendar</b><small>Notes and marked days</small>
             </button>
-            <button id="open-qr" class="nav-card" data-accent="blue">
-              <span class="nav-card-emoji">⌘</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">QR Collection</div>
-                <div class="nav-card-desc">Save and scan your QR codes</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="open-accounts" class="nm-card">
+              <i class="nm-ic" data-sticker="key"></i>
+              <b>Account</b><small>Saved accounts</small>
             </button>
-            <button id="open-eating" class="nav-card" data-accent="green">
-              <span class="nav-card-emoji">𐂐</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Yakult</div>
-                <div class="nav-card-desc">Track your daily Yakult</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="nm-open-health" class="nm-card">
+              <i class="nm-ic" data-sticker="leaf"></i>
+              <b>Food &amp; Gym</b><small>Meals, water, workouts</small>
+            </button>
+            <button type="button" id="nm-open-notes" class="nm-card">
+              <i class="nm-ic" data-sticker="pencil"></i>
+              <b>Notes</b><small>Little notes to keep</small>
+            </button>
+            <button type="button" id="nm-open-love" class="nm-card">
+              <i class="nm-ic" data-sticker="heartR"></i>
+              <b>Love</b><small>Album, timeline, fund</small>
+            </button>
+            <button type="button" id="nm-open-goals" class="nm-card">
+              <i class="nm-ic" data-sticker="flag"></i>
+              <b>Goals</b><small>Goals and wishlist</small>
             </button>
           </div>
         </section>
 
-        <section class="content-section games">
-          <div class="section-header">
-            <h2 class="section-title">Games</h2>
-            <p class="section-desc">Take a little break.</p>
-          </div>
-          <div class="nav-card-grid">
-            <button id="open-memory" class="nav-card" data-accent="pink">
-              <span class="nav-card-emoji">🧁</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Memory Match</div>
-                <div class="nav-card-desc">A tiny memory matching game</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+        <section class="nm-sec">
+          <div class="nm-sec-head"><h2>Tools</h2></div>
+          <div class="nm-grid">
+            <button type="button" id="open-datediff" class="nm-card">
+              <i class="nm-ic" data-sticker="star"></i>
+              <b>Day Counter</b><small>Days between two dates</small>
             </button>
-            <button id="open-mochi" class="nav-card" data-accent="pink">
-              <span class="nav-card-emoji">🍡</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Mochi Fly</div>
-                <div class="nav-card-desc">A tiny flying game</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="open-converter" class="nm-card">
+              <i class="nm-ic" data-sticker="button"></i>
+              <b>PDF Converter</b><small>Images &amp; Office to PDF</small>
             </button>
-            <button id="open-minesweeper" class="nav-card" data-accent="pink">
-              <span class="nav-card-emoji">🌷</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Minesweeper</div>
-                <div class="nav-card-desc">Flag them all, dig safely</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="open-qr" class="nm-card">
+              <i class="nm-ic" data-sticker="buttonP"></i>
+              <b>QR Collection</b><small>Save and scan QR codes</small>
+            </button>
+            <button type="button" id="open-symbols" class="nm-card">
+              <i class="nm-ic" data-sticker="sparkleY"></i>
+              <b>Symbols</b><small>Symbols and kaomoji</small>
+            </button>
+            <button type="button" id="open-eating" class="nm-card">
+              <i class="nm-ic" data-sticker="clover"></i>
+              <b>Yakult</b><small>Your daily Yakult</small>
+            </button>
+            <button type="button" id="open-store" class="nm-card">
+              <i class="nm-ic" data-sticker="apple"></i>
+              <b>Shop</b><small>The corner 7-Eleven</small>
             </button>
           </div>
         </section>
 
-        <section class="content-section personal">
-          <!-- Personal = the full-screen village (#village, body level, village.js) -->
-          <!-- old cards: kept only so their buttons still exist for app.js; never shown -->
-          <div class="nav-card-grid" hidden>
-            <button id="open-accounts" class="nav-card" data-accent="blue">
-              <span class="nav-card-emoji">'ㅅ'</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Account</div>
-                <div class="nav-card-desc">Store and manage saved accounts</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+        <section class="nm-sec">
+          <div class="nm-sec-head"><h2>Games</h2></div>
+          <div class="nm-grid">
+            <button type="button" id="open-memory" class="nm-card">
+              <i class="nm-ic" data-sticker="heart"></i>
+              <b>Memory Match</b><small>Find the pairs</small>
             </button>
-            <button id="open-expense" class="nav-card" data-accent="pink">
-              <span class="nav-card-emoji">˃ᴗ˂</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Expenses</div>
-                <div class="nav-card-desc">Track spending, budgets and income</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="open-minesweeper" class="nm-card">
+              <i class="nm-ic" data-sticker="flower"></i>
+              <b>Minesweeper</b><small>Flag them all</small>
             </button>
-            <button id="open-work" class="nav-card" data-accent="lavender">
-              <span class="nav-card-emoji">ʕ´-ก̀ʔᐝ</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Work</div>
-                <div class="nav-card-desc">Tasks, timers and stats</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
-            </button>
-            <button id="open-calendar" class="nav-card" data-accent="blue">
-              <span class="nav-card-emoji">⋆˙⟡</span>
-              <div class="nav-card-body">
-                <div class="nav-card-title">Calendar</div>
-                <div class="nav-card-desc">Notes and marked days</div>
-              </div>
-              <div class="nav-card-arrow">→</div>
+            <button type="button" id="open-mochi" class="nm-card">
+              <i class="nm-ic" data-sticker="swirl"></i>
+              <b>Mochi Fly</b><small>A tiny flying game</small>
             </button>
           </div>
         </section>
+        <footer class="nm-foot">created by namu •˖*</footer>
       </div>
 
       <!-- -------- WORK VIEW (Personal) — logic in work.js -------- -->
@@ -411,25 +348,26 @@
       <div id="love-view" class="app-view" style="display:none;">
         <div class="love-head">
           <h2 class="page-title">Love ♡</h2>
-          <div class="love-actions">
-            <button type="button" class="love-tl-btn" id="love-tl-btn"><i></i>Timeline</button>
-            <button type="button" class="love-tl-btn lf-btn" id="lf-btn"><i></i>Fund</button>
-            <button class="pill-btn" id="love-add-btn">+ Memory</button>
+          <button class="pill-btn" id="love-add-btn">+ Memory</button>
+        </div>
+        <div class="love-page">
+          <!-- the picture on their wall: tap to change it -->
+          <button type="button" class="love-frame" id="love-frame" aria-label="Change the picture">
+            <span class="love-frame-in"><img id="love-frame-img" alt="" hidden><span class="love-frame-empty" id="love-frame-empty">Tap to put a photo here ♡</span></span>
+          </button>
+          <div class="love-tabs">
+            <button type="button" class="nm-card love-go" id="love-album-btn"><i class="nm-ic" data-sticker="heartR"></i><b>Album</b><small>Our memories, page by page</small></button>
+            <button type="button" class="nm-card love-go" id="love-tl-btn"><i class="nm-ic" data-sticker="flower"></i><b>Timeline</b><small>Year by year</small></button>
+            <button type="button" class="nm-card love-go" id="lf-btn"><i class="nm-ic" data-sticker="coin"></i><b>Fund</b><small>Our spending money</small></button>
+          </div>
+          <div class="love-table">
+            <div class="nm-sec-head"><h2>On our table</h2><button type="button" class="nm-link" id="love-shop-btn">Shop for dinner →</button></div>
+            <div class="love-food" id="love-food"></div>
           </div>
         </div>
-        <div class="love-hint" id="love-hint">Tap the two of them for a kiss</div>
         <input type="file" id="love-frame-file" accept="image/*" hidden>
       </div>
 
-      <div id="study-view" class="app-view" style="display:none;">
-        <div class="study-head">
-          <button type="button" class="st-backbtn" id="study-back" hidden aria-label="All roadmaps">‹</button>
-          <h2 class="page-title" id="study-title">Languages</h2>
-          <button class="pill-btn" id="study-import-btn">Import<span class="st-long"> roadmap</span></button>
-          <input type="file" id="study-import-file" accept=".json,application/json,.txt,.md" hidden>
-        </div>
-        <div class="study-main" id="study-main"></div>
-      </div>
 
       <div id="notes-view" class="app-view" style="display:none;">
         <div class="study-head"><h2 class="page-title">Notes</h2><button class="pill-btn" id="notes-new">+ Note</button></div>
@@ -457,23 +395,20 @@
         <div class="study-main" id="health-main"></div>
       </div>
 
-      <!-- -------- CORNER SHOP (store.js) — the cashier stands in the 3D room behind the page -------- -->
+      <!-- -------- CORNER SHOP (store.js) -------- -->
       <div id="store-view" class="app-view" style="display:none;">
         <div class="store-head">
           <h2 class="page-title">Shop</h2>
           <button type="button" class="store-cart-btn" id="store-cart-btn" aria-label="Basket"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.6" fill="currentColor"/><circle cx="17" cy="20" r="1.6" fill="currentColor"/></svg><span id="store-count" class="store-count" style="display:none">0</span></button>
         </div>
-        <div class="store-say" id="store-say">Hello! Welcome in.</div>
-        <button type="button" class="store-shelf-btn" id="store-shelf-btn">Shelves</button>
+        <div class="store-counter">
+          <div class="store-say" id="store-say">Hello! Welcome in.</div>
+          <img class="store-cashier" src="/images/cats.webp" alt="" draggable="false">
+          <div class="store-till"></div>
+        </div>
+        <button type="button" class="pill-btn store-shelf-btn" id="store-shelf-btn">Shelves</button>
       </div>
 
-      <div id="law-view" class="app-view" style="display:none;">
-        <div class="study-head"><h2 class="page-title">Law</h2></div>
-        <div class="st-card hs-lawbar"><small>Laws you import in Town Hall → Search files show up here (number, dates, status). Their full text is searchable there.</small></div>
-        <input type="search" class="hs-search" id="law-q" placeholder="Search number, title…" autocomplete="off">
-        <div class="hs-chips" id="law-filters"></div>
-        <div class="study-main" id="law-main"></div>
-      </div>
 
       <div id="calendar-view" class="app-view" style="display:none;">
         <h2 class="page-title">Calendar</h2>
@@ -956,25 +891,7 @@
 
   <!-- ================= MODAL: Home reset confirmation ================= -->
   <!-- ================= MODAL: Home profile (photo + name, saved on this device) ================= -->
-  <div id="study-lesson-modal" class="modal-overlay">
-    <div class="modal-box study-box study-read">
-      <div class="modal-header"><h3 id="st-lesson-title"></h3><button id="st-lesson-close" class="modal-close">✕</button></div>
-      <div class="st-body" id="st-lesson-body"></div>
-      <div class="modal-actions">
-        <button class="pill-btn secondary" id="st-lesson-speak">Listen</button>
-        <button class="pill-btn secondary" id="st-lesson-done">Mark done</button>
-        <button class="pill-btn" id="st-lesson-ex">Exercise</button>
-      </div>
-    </div>
-  </div>
   <!-- ===== Study › exercise / test ===== -->
-  <div id="study-test-modal" class="modal-overlay">
-    <div class="modal-box study-box study-read">
-      <div class="modal-header"><h3 id="st-test-title"></h3><button id="st-test-close" class="modal-close">✕</button></div>
-      <div class="st-body" id="st-test-body"></div>
-      <div class="modal-actions"><button class="pill-btn secondary" id="st-test-again" hidden>↺ Do it again</button><button class="pill-btn" id="st-test-submit">Hand in</button></div>
-    </div>
-  </div>
 
   <!-- ===== Notes › a note ===== -->
   <div id="note-modal" class="modal-overlay">
@@ -1316,31 +1233,6 @@
   </div>
 
   <!-- ================= MODAL: Village › Town Hall (what's due + search in your documents) ================= -->
-  <div id="village-hall-modal" class="modal-overlay">
-    <div class="modal-box hall-box">
-      <div class="modal-header">
-        <h3>Town Hall</h3>
-        <button id="village-hall-close" class="modal-close">✕</button>
-      </div>
-      <div class="hall-due" id="hall-due">
-        <div class="hall-due-head"><span>Due soon</span><button type="button" class="expense-edit-link hall-open-work" id="village-hall-work">Work →</button></div>
-        <div id="village-hall-list" class="village-hall-list"></div>
-      </div>
-      <!-- search inside the imported documents (library.js) — plain database search, no AI, free -->
-      <div class="lib-pane" id="lib-pane">
-        <form class="lib-search" id="lib-form" autocomplete="off">
-          <input type="search" id="lib-q" placeholder="Search your documents… (accents optional)">
-          <button class="pill-btn" type="submit">Search</button>
-        </form>
-        <div class="hs-chips" id="lib-kinds"></div>
-        <div class="lib-results" id="lib-results"></div>
-        <div class="lib-shelf">
-          <div class="lib-shelf-head"><b>Library</b><span id="lib-count"></span><button type="button" class="pill-btn" id="lib-import">Import file</button><input type="file" id="lib-file" accept=".json,application/json" hidden></div>
-          <div id="lib-docs"></div>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- ================= MODAL: Expense › yearly budget (yearbudget.js) ================= -->
   <div id="yb-modal" class="modal-overlay">
@@ -1357,12 +1249,6 @@
   </div>
 
   <!-- ================= MODAL: Library › read one document ================= -->
-  <div id="lib-doc-modal" class="modal-overlay">
-    <div class="modal-box study-box study-read">
-      <div class="modal-header"><h3 id="lib-doc-title"></h3><button id="lib-doc-close" class="modal-close">✕</button></div>
-      <div class="st-body lib-doc" id="lib-doc-body"></div>
-    </div>
-  </div>
 
   <!-- ================= MODAL: Love › one memory (photos big) ================= -->
   <div id="love-view-modal" class="modal-overlay">
@@ -1406,19 +1292,6 @@
   </div>
 
   <!-- ================= MODAL: Game Center (three games in one building) ================= -->
-  <div id="game-center-modal" class="modal-overlay">
-    <div class="modal-box gc-box">
-      <div class="modal-header">
-        <h3>Game Center</h3>
-        <button class="modal-close" id="gc-close">✕</button>
-      </div>
-      <div class="gc-list">
-        <button type="button" class="gc-game" data-game="openMemory"><span class="gc-ico">🃏</span><b>Memory Match</b><small>flip and find the pairs</small></button>
-        <button type="button" class="gc-game" data-game="openMinesweeper"><span class="gc-ico">💣</span><b>Minesweeper</b><small>easy · normal · hard</small></button>
-        <button type="button" class="gc-game" data-game="openMochi"><span class="gc-ico">🍡</span><b>Mochi Fly</b><small>tap to fly</small></button>
-      </div>
-    </div>
-  </div>
 
   <!-- ================= MODAL: Village › settings (⚙, after the password) ================= -->
   <div id="store-shelf-modal" class="modal-overlay">
@@ -1437,11 +1310,11 @@
       <div class="modal-actions"><button class="pill-btn store-ghost" id="store-clear">Empty</button><button class="pill-btn" id="store-pay">Pay at the till</button></div>
     </div>
   </div>
-  <div id="names-modal" class="modal-overlay">
-    <div class="modal-box study-box study-read">
-      <div class="modal-header"><h3>Names</h3><button id="names-close" class="modal-close">✕</button></div>
-      <div class="st-body" id="names-list"></div>
-      <div class="modal-actions"><button class="pill-btn" id="names-save">Save</button></div>
+  <div id="nm-logout-modal" class="modal-overlay">
+    <div class="modal-box nm-ask">
+      <h3>Log out?</h3>
+      <p>Personal things hide again until you log in.</p>
+      <div class="modal-actions"><button type="button" class="pill-btn secondary" id="nm-logout-no">Stay</button><button type="button" class="pill-btn" id="nm-logout-yes">Log out</button></div>
     </div>
   </div>
   <div id="village-settings-modal" class="modal-overlay">
@@ -1449,10 +1322,6 @@
       <div class="modal-header">
         <h3>Settings</h3>
         <button id="set-close" class="modal-close">✕</button>
-      </div>
-      <div class="set-section">
-        <div class="set-title">Village</div>
-        <div class="set-push"><span class="set-push-status">Names of the houses and the people who live there</span><button type="button" class="pill-btn" id="set-names">Names</button></div>
       </div>
       <div class="set-section">
         <div class="set-title">Notifications on this device</div>
@@ -1492,7 +1361,7 @@
           <label><input type="checkbox" id="set-src-work"> Work</label>
           <label><input type="checkbox" id="set-src-calendar"> Calendar</label>
           <label><input type="checkbox" id="set-src-todo"> To-do</label>
-          <label><input type="checkbox" id="set-src-study"> Study</label>
+          <label hidden><input type="checkbox" id="set-src-study"> Study</label>
           <label><input type="checkbox" id="set-src-goals"> Goals</label>
         </div>
         <label class="set-row"><input type="checkbox" id="set-private"><span>Hide details on the lock screen</span></label>
@@ -1842,22 +1711,21 @@
   </div>
 
 
-  <script src="/qrcode.min.js"></script>
-  <script src="/gas-bridge.js"></script>
-  <script src="/converter.js"></script>
-  <script src="/app.js?v=45"></script>
-  <script src="/work.js"></script>
-  <script src="/posts.js"></script>
-  <script src="/calendar.js"></script>
-  <script src="/foodart.js?v=45"></script>
-  <script src="/love.js?v=45"></script>
-  <script src="/lovefund.js?v=46"></script>
-  <script src="/study.js?v=45"></script>
-  <script src="/houses.js?v=45"></script>
-  <script src="/store.js?v=45"></script>
-  <script src="/library.js?v=45"></script>
-  <script src="/yearbudget.js?v=45"></script>
-  <script src="/village.js?v=45"></script>
-  <script src="/enter-confirm.js"></script>
+  <script src="/qrcode.min.js?v=47"></script>
+  <script src="/gas-bridge.js?v=47"></script>
+  <script src="/converter.js?v=47"></script>
+  <script src="/deco.js?v=47"></script>
+  <script src="/app.js?v=47"></script>
+  <script src="/work.js?v=47"></script>
+  <script src="/posts.js?v=47"></script>
+  <script src="/calendar.js?v=47"></script>
+  <script src="/foodart.js?v=47"></script>
+  <script src="/love.js?v=47"></script>
+  <script src="/lovefund.js?v=47"></script>
+  <script src="/houses.js?v=47"></script>
+  <script src="/store.js?v=47"></script>
+  <script src="/yearbudget.js?v=47"></script>
+  <script src="/home.js?v=47"></script>
+  <script src="/enter-confirm.js?v=47"></script>
 </body>
 </html>

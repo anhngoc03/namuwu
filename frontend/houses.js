@@ -1,8 +1,34 @@
 /**
- * houses.js — Personal › Notes, Goals, Food & Gym, Law.
- * Uses the small helpers from study.js (studyCall, studyEsc, studyMd, studyWait).
+ * houses.js — Personal › Notes, Goals, Food & Gym.
+ * Small helpers (studyCall, studyEsc, studyMd, studyWait) are just below.
  * Server: functions/api.js; tables in supabase/houses.sql. No AI anywhere.
  */
+
+// small shared helpers (used to live in study.js, which is gone with Languages / Skills)
+function studyCall(name) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (res, rej) {
+    var r = google.script.run.withSuccessHandler(res).withFailureHandler(function (e) { rej(new Error((e && e.message) || 'Error')); });
+    r[name].apply(r, args);
+  });
+}
+function studyEsc(s) { return icdEscape(s == null ? '' : String(s)).replace(/"/g, '&quot;'); }
+function studyFmtDay(d) { if (!d) return ''; var x = new Date(d + 'T00:00:00'); return x.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+// a tiny, safe markdown: ## headings, - lists, **bold**, line breaks (everything escaped first)
+function studyMd(text) {
+  var out = [], list = false;
+  String(text || '').split(/\r?\n/).forEach(function (line) {
+    var t = studyEsc(line).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    if (/^\s*[-*•]\s+/.test(line)) { if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + t.replace(/^\s*[-*•]\s+/, '') + '</li>'); return; }
+    if (list) { out.push('</ul>'); list = false; }
+    if (/^#{1,6}\s+/.test(line)) out.push('<h4>' + t.replace(/^#{1,6}\s+/, '') + '</h4>');
+    else if (/^\s*\d+[.)]\s+/.test(line)) out.push('<p class="st-num">' + t + '</p>');
+    else if (line.trim()) out.push('<p>' + t + '</p>');
+  });
+  if (list) out.push('</ul>');
+  return out.join('');
+}
+function studyWait(el, msg) { el.innerHTML = '<div class="st-wait"><i class="st-dots"><b></b><b></b><b></b></i><span>' + studyEsc(msg) + '</span></div>'; }
 function hsMoney(n) { return (typeof formatThousands === 'function' ? formatThousands(Math.round(n || 0)) : String(Math.round(n || 0))) + ' ₫'; }
 function hsDay(d) { return d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
 function hsModal(id, on) { document.getElementById(id).classList.toggle('active', on !== false); }
@@ -250,41 +276,6 @@ function hlSave() {
 }
 
 /* ======================= LAW ======================= */
-var lawState = { docs: [], filter: 'all', q: '', lastCheck: null, busy: false };
-function openLaw() {
-  showView('law-view');
-  var box = document.getElementById('law-main');
-  studyWait(box, 'Opening the law library…');
-  studyCall('getLawDocs').then(function (d) { lawState.docs = d.docs || []; lawState.lastCheck = d.lastCheck; lawRender(); }).catch(hsErr(box));
-}
-function lawRender() {
-  var f = lawState.filter, q = lawState.q.toLowerCase();
-  var cnt = function (fn) { return lawState.docs.filter(fn).length; };
-  var filters = [['all', 'All', function () { return true; }], ['health', 'Health', function (d) { return d.field === 'health'; }], ['law', 'Laws & codes', function (d) { return d.field === 'law'; }],
-    ['unread', 'Unread', function (d) { return !d.read; }], ['star', 'Starred', function (d) { return d.starred; }]];
-  document.getElementById('law-filters').innerHTML = filters.map(function (x) { return '<button type="button" class="hs-chip' + (f === x[0] ? ' on' : '') + '" data-lf="' + x[0] + '">' + x[1] + ' · ' + cnt(x[2]) + '</button>'; }).join('');
-  var fn = filters.filter(function (x) { return x[0] === f; })[0][2];
-  var list = lawState.docs.filter(fn).filter(function (d) { return !q || (d.number + ' ' + d.title + ' ' + d.summary + ' ' + d.issuer).toLowerCase().indexOf(q) >= 0; });
-  var box = document.getElementById('law-main');
-  if (!lawState.docs.length) { box.innerHTML = '<div class="st-empty"><b>No documents yet</b><span>Send the laws to Claude in a chat, get back a library file, then import it in Town Hall → Search files. Each law shows up here, and its full text becomes searchable.</span></div>'; return; }
-  if (!list.length) { box.innerHTML = '<div class="st-empty">Nothing here</div>'; return; }
-  box.innerHTML = list.map(function (d) {
-    var st = String(d.status || '').toLowerCase(), cls = /hết hiệu lực/.test(st) ? 'low' : /chưa/.test(st) ? 'ok' : st ? 'good' : 'todo';
-    return '<div class="st-card hs-law' + (d.read ? ' read' : '') + '" data-law="' + d.id + '">' +
-      '<div class="hs-law-top"><small>' + studyEsc(d.kind) + ' · ' + studyEsc(d.number) + '</small><button type="button" class="hs-star' + (d.starred ? ' on' : '') + '" data-la="star" data-id="' + d.id + '">' + (d.starred ? '★' : '☆') + '</button></div>' +
-      '<b>' + studyEsc(d.title) + '</b>' +
-      '<div class="hs-law-meta">' + (d.issuer ? '<span>' + studyEsc(d.issuer) + '</span>' : '') + (d.issued ? '<span>Issued ' + hsDay(d.issued) + '</span>' : '') + (d.effective ? '<span>In force ' + hsDay(d.effective) + '</span>' : '') +
-      (d.status ? '<em class="' + cls + '">' + studyEsc(d.status) + '</em>' : '') + '</div>' +
-      (d.summary ? '<p>' + studyEsc(d.summary) + '</p>' : '') +
-      '<div class="hs-law-acts">' + (d.url ? '<a href="' + studyEsc(d.url) + '" target="_blank" rel="noopener noreferrer" data-la="open" data-id="' + d.id + '">Open source ↗</a>' : '') +
-      '<button type="button" data-la="read" data-id="' + d.id + '">' + (d.read ? 'Mark unread' : '✓ Read') + '</button><button type="button" data-la="del" data-id="' + d.id + '">Remove</button></div></div>';
-  }).join('');
-}
-function lawSet(id, patch) {
-  var d = lawState.docs.filter(function (x) { return x.id === id; })[0]; if (!d) return;
-  if ('read' in patch) d.read = patch.read; if ('starred' in patch) d.starred = patch.starred;
-  lawRender(); studyCall('setLawDoc', id, patch).catch(hsErr());
-}
 
 /* ======================= wiring ======================= */
 function housesWire() {
@@ -343,15 +334,5 @@ function housesWire() {
     studyCall('saveHealthProfile', { height: v('hp-height'), weight: v('hp-weight'), goalWeight: v('hp-goalw'), kcalTarget: v('hp-kcal'), goal: v('hp-goal'), notes: v('hp-notes'), plan: v('hp-plan') })
       .then(function (p) { hlState.profile = p; hlRender(); hsModal('hp-modal', false); toast('Saved ✿'); }).catch(hsErr());
   };
-  // law
-  $('law-q').oninput = function () { lawState.q = this.value; lawRender(); };
-  $('law-filters').onclick = function (e) { var b = e.target.closest('[data-lf]'); if (!b) return; lawState.filter = b.dataset.lf; lawRender(); };
-  $('law-main').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-la]'); if (!b) return; var id = Number(b.dataset.id), d = lawState.docs.filter(function (x) { return x.id === id; })[0]; if (!d) return;
-    if (b.dataset.la === 'star') lawSet(id, { starred: !d.starred });
-    else if (b.dataset.la === 'read') lawSet(id, { read: !d.read });
-    else if (b.dataset.la === 'open') { if (!d.read) lawSet(id, { read: true }); }
-    else if (b.dataset.la === 'del' && confirm('Remove this document from the list?')) studyCall('deleteLawDoc', id).then(function (r) { lawState.docs = r.docs || []; lawRender(); }).catch(hsErr());
-  });
 }
 document.addEventListener('DOMContentLoaded', housesWire);

@@ -357,7 +357,7 @@ function showScreen(id) {
 // Maps each app-view to the navbar section it belongs to, purely for highlighting the active nav link.
 var NAV_SECTION_MAP_ = {
   'menu-view': 'home',
-  'accounts-view': 'personal', 'expense-view': 'personal', 'work-view': 'personal', 'calendar-view': 'personal', 'love-view': 'personal', 'study-view': 'personal', 'notes-view': 'personal', 'goals-view': 'personal', 'health-view': 'personal', 'law-view': 'personal',
+  'accounts-view': 'personal', 'expense-view': 'personal', 'work-view': 'personal', 'calendar-view': 'personal', 'love-view': 'personal', 'notes-view': 'personal', 'goals-view': 'personal', 'health-view': 'personal',
   'symbols-view': 'tools', 'datediff-view': 'tools', 'eating-view': 'tools',
   'qr-view': 'tools', 'converter-view': 'tools',
   'memory-view': 'games', 'mochi-view': 'games', 'minesweeper-view': 'games'
@@ -380,8 +380,7 @@ var VIEW_OPENERS_ = {
   'notes-view': function () { requirePersonal(openNotes); },
   'goals-view': function () { requirePersonal(openGoals); },
   'health-view': function () { requirePersonal(openHealth); },
-  'law-view': function () { requirePersonal(openLaw); },
-  'study-view': function () { requirePersonal(function () { openStudy(new URLSearchParams(location.search).get('h') || 'language'); }); },
+  'store-view': function () { openStore(); },
   'memory-view': openMemory,
   'mochi-view': openMochi,
   'minesweeper-view': openMinesweeper
@@ -392,7 +391,7 @@ var VIEW_OPENERS_ = {
    reloading stays on the same page and the browser Back button works.
    Cloudflare Pages serves index.html for any unknown path (no 404.html), which is
    what lets "/tools/yakult" etc. load this same page. */
-var SECTION_PATHS_ = { personal: '/' };      // the village is the front page (old /, /personal, /tools, /games all land there)
+var SECTION_PATHS_ = { home: '/' };      // one front page: Home (old /personal, /tools, /games all land there)
 var VIEW_PATHS_ = {
   'datediff-view': '/tools/day-counter',
   'converter-view': '/tools/pdf-converter',
@@ -407,11 +406,9 @@ var VIEW_PATHS_ = {
   'work-view': '/personal/work',
   'calendar-view': '/personal/calendar',
   'love-view': '/personal/love',
-  'study-view': '/personal/study',
   'notes-view': '/personal/notes',
   'goals-view': '/personal/goals',
   'health-view': '/personal/food-gym',
-  'law-view': '/personal/law',
   'store-view': '/tools/store'
 };
 var routing_ = false; // true while applying a URL (load / Back) — don't push it again
@@ -430,14 +427,14 @@ function routeFromLocation_() {
     var viewId = Object.keys(VIEW_PATHS_).find(function (k) { return VIEW_PATHS_[k] === path; });
     if (viewId) {
       stopRunningViews_();
-      if (/^(accounts|expense|work|calendar|love)-view$/.test(viewId)) {
-        // Personal: show the (locked) village underneath, then ask for the password first.
-        if (!personalUnlocked) { showView('menu-view'); showHomeSection('personal'); }
+      if (/^\/personal\//.test(VIEW_PATHS_[viewId])) {
+        // Personal: show Home underneath, then ask for the password first.
+        if (!personalUnlocked) { showView('menu-view'); }
       }
       VIEW_OPENERS_[viewId]();
       return;
     }
-    goHome('personal');   // any other address opens the village; its ✮⋆˙ asks for the password
+    goHome('home');   // any other address opens Home; its ✮ logs in
     if (path !== '/') history.replaceState(null, '', '/');
   } finally {
     routing_ = false;
@@ -461,11 +458,13 @@ function setNavActive(section) {
    opens, parking itself top-right once fully open; tapping it there closes
    the drawer again, tomato slides back to top-left) ---- */
 function openMobileNavDrawer() {
+  if (!document.getElementById('mobile-nav-drawer')) return;
   document.body.classList.add('mobile-nav-open');
   document.getElementById('mobile-nav-drawer').classList.add('open');
   document.getElementById('mobile-nav-scrim').classList.add('active');
 }
 function closeMobileNavDrawer() {
+  if (!document.getElementById('mobile-nav-drawer')) return;
   document.body.classList.remove('mobile-nav-open');
   document.getElementById('mobile-nav-drawer').classList.remove('open');
   document.getElementById('mobile-nav-scrim').classList.remove('active');
@@ -492,14 +491,14 @@ function swipeBlocked_(target) {
   var sx = 0, sy = 0, t0 = 0, tracking = false;
   document.addEventListener('touchstart', function (e) {
     tracking = false;
-    if (e.touches.length !== 1 || window.innerWidth > 760) return;
+    if (e.touches.length !== 1 || window.innerWidth > 760 || !document.getElementById('mobile-nav-drawer')) return;
     var t = e.touches[0];
     var drawerOpen = document.getElementById('mobile-nav-drawer').classList.contains('open');
     if (!drawerOpen && (t.clientX < 30 || swipeBlocked_(e.target))) return;
     sx = t.clientX; sy = t.clientY; t0 = Date.now(); tracking = true;
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
-    if (!tracking) return;
+    if (!tracking || !document.getElementById('mobile-nav-drawer')) return;
     tracking = false;
     var t = e.changedTouches[0];
     var dx = t.clientX - sx, dy = t.clientY - sy;
@@ -559,40 +558,36 @@ var MOBILE_NAV_OPENERS_ = {
 
 // Controls which part of the Home tab is visible: 'home' = To Do List section only,
 // 'tools' = only the Tools cards, 'games' = only the Games cards. Each is exclusive now.
-var currentHomeSection_ = 'personal';
+var currentHomeSection_ = 'home';
+// Home is one page now: the old Home blocks, Personal cards (after login), Tools, Shop and Games.
 function showHomeSection(section) {
-  // Personal = the village. Locked it is only a picture (village.js); the features
-  // behind it still each go through requirePersonal().
-  currentHomeSection_ = section;
-  var parts = {
-    home: document.querySelector('.home-section'),
-    tools: document.querySelector('.content-section.tools'),
-    games: document.querySelector('.content-section.games'),
-    personal: document.querySelector('.content-section.personal')
-  };
-  Object.keys(parts).forEach(function (k) {
-    if (parts[k]) parts[k].style.display = (k === section) ? '' : 'none';
-  });
-  if (section === 'home') {
-    renderHomeGreeting();
-    loadHomeData();
-    expenseLoadHomeWidget();
-    loadHomeYakultTile();
-    if (typeof workLoadHomeBlock === 'function') workLoadHomeBlock();
-  }
-  if (typeof villageShow === 'function') villageShow(section === 'personal');   // full-screen village
-  setNavActive(section);
-  setPath_(SECTION_PATHS_[section]);
+  currentHomeSection_ = 'home';
+  renderHomeGreeting();
+  loadHomeData();
+  expenseLoadHomeWidget();
+  loadHomeYakultTile();
+  if (typeof workLoadHomeBlock === 'function') workLoadHomeBlock();
+  if (typeof homeShown === 'function') homeShown();
+  setNavActive('home');
+  setPath_(SECTION_PATHS_.home);
 }
 
+// which fabric / stickers the band at the top wears on each page (deco.js)
+var VIEW_DECO_ = {
+  'menu-view': 'home', 'love-view': 'love', 'expense-view': 'money', 'work-view': 'work', 'calendar-view': 'calendar',
+  'health-view': 'health', 'notes-view': 'notes', 'goals-view': 'goals', 'accounts-view': 'account', 'store-view': 'store',
+  'symbols-view': 'tools', 'datediff-view': 'tools', 'eating-view': 'tools', 'qr-view': 'tools', 'converter-view': 'tools',
+  'memory-view': 'games', 'mochi-view': 'games', 'minesweeper-view': 'games'
+};
+
 function showView(id) {
+  var was = document.getElementById(id).style.display === 'block';
   document.querySelectorAll('.app-view').forEach(function (v) { v.style.display = 'none'; });
   document.getElementById(id).style.display = 'block';
-  // Personal features (Work, Money…) hide the dock and show ‹ (village) + 🛖 (Home) instead
-  // every page now lives in a house of the village: ‹ back to the village, 🍅 Home (no dock)
+  if (!was) window.scrollTo(0, 0);   // a new page starts at its top
+  // every page but Home has a ‹ back to Home on the band
   document.body.classList.toggle('personal-view', id !== 'menu-view');
-  if (id !== 'menu-view' && typeof villageShow === 'function') villageShow(false);
-  if (typeof villageRoom === 'function') villageRoom(id);       // the room inside that house, behind the page
+  if (window.NamuDeco) NamuDeco.page(VIEW_DECO_[id] || 'home');
   if (id === 'menu-view') {
     showHomeSection(currentHomeSection_);
   } else {
@@ -626,8 +621,6 @@ function syncFixedHeaderOffsets() {
 // running" step (stopping timers/music/polling), regardless of which view you're
 // actually leaving. Harmless no-op for anything that wasn't running.
 function goHome(section) {
-  // There's no Home page any more: everything lives in the village (/), so every "go home" lands there.
-  if (section !== 'personal') section = 'personal';
   stopRunningViews_();
   showView('menu-view');
   showHomeSection(section);
@@ -707,7 +700,7 @@ window.addEventListener('personal-unauthorized', function () {
   window.__personalToken = null;
   hideLoading();
   toast('Session expired — please log in again');
-  goHome(/^\/personal/.test(location.pathname) ? 'personal' : 'home');
+  goHome('home');
 });
 
 // Auto-lock: 10 minutes without touching anything → Personal locks again.
@@ -724,7 +717,8 @@ function lockPersonal(reason) {
   document.querySelectorAll('.modal-overlay.active').forEach(function (m) { m.classList.remove('active'); });
   hideLoading();
   var onPersonal = /^\/personal/.test(location.pathname);
-  if (onPersonal) goHome('personal');   // back to the village, locked
+  if (onPersonal) goHome('home');   // back to Home, locked
+  if (typeof homeRefresh === 'function') homeRefresh();
   if (reason) toast(reason);
 }
 function checkPersonalIdle_() {
@@ -4296,7 +4290,7 @@ function confirmQrDelete() {
 /* INIT                                                               */
 /* ---------------------------------------------------------------- */
 document.addEventListener('DOMContentLoaded', function () {
-  scatterFlowers();
+
   syncFixedHeaderOffsets();
 
   // Open whatever the URL points at ("/" = Home, "/tools/yakult", "/personal/expenses"…).
@@ -4341,8 +4335,6 @@ document.addEventListener('DOMContentLoaded', function () {
     };
   });
 
-  document.getElementById('mobile-nav-toggle').onclick = toggleMobileNavDrawer;
-  document.getElementById('mobile-nav-scrim').onclick = closeMobileNavDrawer;
 
   document.getElementById('open-accounts').onclick = openAccountsGate;
   document.getElementById('open-work').onclick = function () { requirePersonal(openWork); };
