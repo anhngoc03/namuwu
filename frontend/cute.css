@@ -308,3 +308,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible{ outline:3px s
   clip-path:polygon(4% 0, 98% 0, 94% 20%, 100% 38%, 95% 57%, 100% 76%, 96% 100%, 3% 100%, 0 80%, 5% 60%, 0 42%, 4% 22%, 0 5%);
 }
 .love-frame::before{ width:80px; height:20px; margin-left:-40px; }
+.nm-row [hidden]{ display:none !important; }   /* ⚙︎ only after login */
