@@ -41,18 +41,14 @@ async function sb(env, path, options = {}) {
 }
 
 /* ---------------------------- AUTH (PERSONAL) ---------------------------- */
-// Personal = Account + Expense. Mật khẩu 4 số lưu ở bảng `pass` (menu = 'DS_personal',
-// tạm fallback 'DS_accounts' nếu chưa đổi tên) — KHÔNG lưu dạng chữ thường nữa mà lưu
-// "hmac1$<salt>$<hash>" (HMAC-SHA256 với khoá suy ra từ PERSONAL_SECRET). Mật khẩu cũ
-// dạng chữ thường vẫn đăng nhập được, và được tự đổi sang dạng hash ở lần đăng nhập đúng đầu tiên.
-// Đăng nhập đúng → server cấp TOKEN có chữ ký HMAC (hạn 2 giờ). Mọi action của Account
-// và Expense đều bị từ chối nếu không kèm token hợp lệ → gọi thẳng /api cũng không lấy được.
+// Personal = mọi trang riêng (Account, Expense, Work, ...). Đăng nhập bằng email + mật khẩu
+// (Supabase Auth, xem emailLogin). Mọi action riêng đều bị từ chối nếu không kèm token hợp lệ.
 // Sai 5 lần liên tiếp → khoá đăng nhập 15 phút (đếm ở bảng personal_auth).
 //
 // ⚠ PERSONAL_SECRET giờ còn là chìa khoá giải mã mật khẩu trong Account (xem SECRETS bên dưới).
 //   ĐỪNG đổi / xoá biến này trên Cloudflare — đổi là không mở được dữ liệu đã mã hoá.
 
-const PERSONAL_TOKEN_TTL_MS = 2 * 3600 * 1000;
+const PERSONAL_TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 const PERSONAL_MAX_FAILS = 5;
 const PERSONAL_LOCK_MS = 15 * 60 * 1000;
 const ACCOUNT_ACTIONS_ = ['getAccountsData', 'addAccountRow', 'updateAccountRow', 'saveAccountType'];
@@ -133,48 +129,49 @@ async function decryptField_(env, value) {
   }
 }
 
-// Personal password (PIN) at rest: "hmac1$<salt>$<mac>". Keyed with the server secret, so
-// even a leaked database can't be brute-forced offline (a 4-digit PIN alone could be).
-async function pinHash_(env, pin, salt) {
-  const key = await derivedKey_(env, 'personal-pin', { name: 'HMAC', hash: 'SHA-256', length: 256 }, ['sign']);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(salt + ':' + pin)));
-  return 'hmac1$' + salt + '$' + b64u_(mac);
-}
 function sameText_(a, b) {
   a = String(a); b = String(b);
   let diff = a.length ^ b.length;
   for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 }
-async function pinMatches_(env, stored, pin) {
-  stored = String(stored || '').trim(); pin = String(pin || '').trim();
-  if (!stored || !pin) return false;
-  if (stored.indexOf('hmac1$') === 0) return sameText_(await pinHash_(env, pin, stored.split('$')[1]), stored);
-  return sameText_(stored, pin);   // old plain-text row
+// Login = email + password checked by Supabase Auth (SUPABASE_ANON_KEY); only emails in
+// ALLOWED_EMAILS (comma-separated) get in. The server then hands back its own signed token
+// "<exp>.<email b64>.<sig>" that lasts 30 days and is renewed on every visit, so the session
+// stays until you log out. Taking an email off ALLOWED_EMAILS cuts its tokens off at once.
+function allowedEmails_(env) {
+  return String(env.ALLOWED_EMAILS || '').split(/[,;\s]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
 }
+function emailB64_(email) { return b64u_(new TextEncoder().encode(email)); }
 
-async function personalMakeToken_(env) {
+async function personalMakeToken_(env, email) {
   const exp = String(Date.now() + PERSONAL_TOKEN_TTL_MS);
-  return exp + '.' + await personalSign_(env, 'personal.' + exp);
+  const em = emailB64_(email);
+  return exp + '.' + em + '.' + await personalSign_(env, 'personal.' + exp + '.' + em);
 }
 
-async function personalVerifyToken_(env, token) {
-  if (!token || typeof token !== 'string') return false;
-  const dot = token.indexOf('.');
-  if (dot < 1) return false;
-  const exp = token.slice(0, dot), sig = token.slice(dot + 1);
-  if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
-  const expect = await personalSign_(env, 'personal.' + exp);
-  if (sig.length !== expect.length) return false;
-  let diff = 0;
-  for (let i = 0; i < sig.length; i++) diff |= sig.charCodeAt(i) ^ expect.charCodeAt(i);
-  return diff === 0;
+async function personalTokenEmail_(env, token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [exp, em, sig] = parts;
+  if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
+  if (!sameText_(sig, await personalSign_(env, 'personal.' + exp + '.' + em))) return null;
+  let email = '';
+  try { email = new TextDecoder().decode(Uint8Array.from(atob(em.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); })); } catch (e) { return null; }
+  return allowedEmails_(env).indexOf(email) !== -1 ? email : null;
 }
+async function personalVerifyToken_(env, token) { return !!(await personalTokenEmail_(env, token)); }
 
 // Luôn trả object (không throw khi sai mật khẩu) để frontend hiện thông báo đúng:
-//   { ok:true, token } | { ok:false, attemptsLeft } | { ok:false, lockedSeconds }
-async function personalLogin(env, [code]) {
+//   { ok:true, token, email } | { ok:false, attemptsLeft } | { ok:false, lockedSeconds } | { ok:false, error }
+async function emailLogin(env, [email, password]) {
   await personalSign_(env, 'check'); // báo lỗi rõ ràng nếu thiếu PERSONAL_SECRET
+  if (!env.SUPABASE_ANON_KEY) throw new Error('SUPABASE_ANON_KEY is not set on the server');
+  if (!allowedEmails_(env).length) throw new Error('ALLOWED_EMAILS is not set on the server');
+  email = String(email || '').trim().toLowerCase(); password = String(password || '');
+  if (!email || !password) return { ok: false, error: 'Enter your email and password' };
+
   let rows = await sb(env, 'personal_auth?id=eq.1&select=fails,locked_until');
   if (!rows.length) {
     await sb(env, 'personal_auth', { method: 'POST', body: JSON.stringify([{ id: 1, fails: 0, locked_until: null }]), prefer: 'return=minimal' });
@@ -184,20 +181,19 @@ async function personalLogin(env, [code]) {
   const lockedUntil = rows[0].locked_until ? Date.parse(rows[0].locked_until) : 0;
   if (lockedUntil > now) return { ok: false, lockedSeconds: Math.ceil((lockedUntil - now) / 1000) };
 
-  let menu = 'DS_personal';
-  let pr = await sb(env, 'pass?menu=eq.DS_personal&select=pass');
-  if (!pr.length) { menu = 'DS_accounts'; pr = await sb(env, 'pass?menu=eq.DS_accounts&select=pass'); }
-  const stored = pr.length ? String(pr[0].pass || '').trim() : '';
-  const good = await pinMatches_(env, stored, code);
-
+  let good = false;
+  if (allowedEmails_(env).indexOf(email) !== -1) {
+    const r = await fetch(env.SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password })
+    });
+    const j = await r.json().catch(function () { return {}; });
+    good = r.ok && !!j.access_token && String((j.user && j.user.email) || '').toLowerCase() === email;
+  }
   if (good) {
     await sb(env, 'personal_auth?id=eq.1', { method: 'PATCH', body: JSON.stringify({ fails: 0, locked_until: null }), prefer: 'return=minimal' });
-    if (stored.indexOf('hmac1$') !== 0) {
-      // first login since the upgrade: replace the plain-text PIN with its hash
-      const salt = b64u_(crypto.getRandomValues(new Uint8Array(16)));
-      await sb(env, 'pass?menu=eq.' + menu, { method: 'PATCH', body: JSON.stringify({ pass: await pinHash_(env, String(code).trim(), salt) }), prefer: 'return=minimal' });
-    }
-    return { ok: true, token: await personalMakeToken_(env) };
+    return { ok: true, email: email, token: await personalMakeToken_(env, email) };
   }
   const fails = (Number(rows[0].fails) || 0) + 1;
   if (fails >= PERSONAL_MAX_FAILS) {
@@ -1433,7 +1429,7 @@ async function saveHomePalette(env, [palette]) {
 
 const ACTIONS = {
   saveHomePalette,
-  personalLogin,
+  emailLogin,
   getHomeProfile,
   getVillageNames,
   saveVillageNames,
@@ -2430,6 +2426,11 @@ async function serveLovePhoto_(env, url) {
 // Town Hall chat — the agent works through the same functions the app uses.
 
 async function handle(env, action, args, token) {
+  if (action === 'personalRenew') {   // on each visit: swap a still-valid token for a fresh 30-day one
+    const email = await personalTokenEmail_(env, token);
+    if (!email) throw new Error('Unauthorized');
+    return { token: await personalMakeToken_(env, email), email: email };
+  }
   const fn = ACTIONS[action];
   if (typeof fn !== 'function') {
     throw new Error('Action không hợp lệ: ' + action);

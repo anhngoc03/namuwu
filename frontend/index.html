@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=53">
-  <link rel="stylesheet" href="/cute.css?v=53">
-  <script src="/theme.js?v=53"></script>
+  <link rel="stylesheet" href="/style.css?v=54">
+  <link rel="stylesheet" href="/cute.css?v=54">
+  <script src="/theme.js?v=54"></script>
 </head>
 <body>
   <!-- the starry background: drifts slowly, seen through a soft veil (cute.css) -->
@@ -1195,16 +1195,15 @@
   <div id="accounts-modal" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>Password</h3>
+        <h3>Log in</h3>
         <button id="acc-gate-close" class="modal-close">✕</button>
       </div>
-      <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
-        <div id="acc-gate-boxes" class="pw-boxes">
-          <div class="pw-box"></div><div class="pw-box"></div><div class="pw-box"></div><div class="pw-box"></div>
-        </div>
-        <div id="acc-gate-pad" class="numpad"></div>
+      <form id="acc-gate-form" class="nm-login" autocomplete="on">
+        <label>Email<input id="acc-gate-email" class="input" type="email" name="email" autocomplete="username" inputmode="email" required></label>
+        <label>Password<input id="acc-gate-pass" class="input" type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit" class="pill-btn nm-login-go" id="acc-gate-go">Log in ✿</button>
         <div id="acc-gate-status" class="pw-status"></div>
-      </div>
+      </form>
     </div>
   </div>
 
@@ -1695,21 +1694,21 @@
   </div>
 
 
-  <script src="/qrcode.min.js?v=53"></script>
-  <script src="/gas-bridge.js?v=53"></script>
-  <script src="/converter.js?v=53"></script>
-  <script src="/deco.js?v=53"></script>
-  <script src="/app.js?v=53"></script>
-  <script src="/work.js?v=53"></script>
-  <script src="/posts.js?v=53"></script>
-  <script src="/calendar.js?v=53"></script>
-  <script src="/foodart.js?v=53"></script>
-  <script src="/love.js?v=53"></script>
-  <script src="/lovefund.js?v=53"></script>
-  <script src="/houses.js?v=53"></script>
-  <script src="/store.js?v=53"></script>
-  <script src="/yearbudget.js?v=53"></script>
-  <script src="/home.js?v=53"></script>
-  <script src="/enter-confirm.js?v=53"></script>
+  <script src="/qrcode.min.js?v=54"></script>
+  <script src="/gas-bridge.js?v=54"></script>
+  <script src="/converter.js?v=54"></script>
+  <script src="/deco.js?v=54"></script>
+  <script src="/app.js?v=54"></script>
+  <script src="/work.js?v=54"></script>
+  <script src="/posts.js?v=54"></script>
+  <script src="/calendar.js?v=54"></script>
+  <script src="/foodart.js?v=54"></script>
+  <script src="/love.js?v=54"></script>
+  <script src="/lovefund.js?v=54"></script>
+  <script src="/houses.js?v=54"></script>
+  <script src="/store.js?v=54"></script>
+  <script src="/yearbudget.js?v=54"></script>
+  <script src="/home.js?v=54"></script>
+  <script src="/enter-confirm.js?v=54"></script>
 </body>
 </html>

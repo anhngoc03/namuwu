@@ -22,95 +22,6 @@ function scatterFlowers() {
   }
 }
 
-/* ---------------------------------------------------------------- */
-/* GENERIC PASSCODE (4-digit) COMPONENT                               */
-/* ---------------------------------------------------------------- */
-// Builds a 4-box + numpad passcode inside given container ids,
-// calling onComplete(code) once 4 digits are entered.
-// statusId (optional) points to an element used to show success/error text.
-function PassCode(boxesId, padId, onComplete, statusId) {
-  const boxesEl = document.getElementById(boxesId);
-  const padEl = document.getElementById(padId);
-  const statusEl = statusId ? document.getElementById(statusId) : null;
-  let digits = [];
-
-  function render() {
-    const boxes = boxesEl.querySelectorAll('.pw-box');
-    boxes.forEach(function (b, i) {
-      b.classList.toggle('filled', i < digits.length);
-    });
-  }
-
-  function clearStatus() {
-    if (statusEl) { statusEl.textContent = ''; statusEl.className = 'pw-status'; }
-  }
-
-  function reset() {
-    digits = [];
-    render();
-  }
-
-  function pressDigit(d) {
-    if (digits.length >= 4) return;
-    clearStatus();
-    digits.push(d);
-    render();
-    if (digits.length === 4) {
-      const code = digits.join('');
-      onComplete(code, function () { reset(); });
-    }
-  }
-
-  function pressDelete() {
-    if (digits.length === 0) return;
-    digits.pop();
-    render();
-  }
-
-  function showSuccess(msg) {
-    if (statusEl) { statusEl.textContent = msg; statusEl.className = 'pw-status success'; }
-  }
-
-  function showError(msg) {
-    if (statusEl) { statusEl.textContent = msg; statusEl.className = 'pw-status error'; }
-  }
-
-  function errorShake() {
-    boxesEl.classList.add('shake');
-    boxesEl.querySelectorAll('.pw-box').forEach(function (b) { b.classList.add('shake-error'); });
-    setTimeout(function () {
-      boxesEl.classList.remove('shake');
-      boxesEl.querySelectorAll('.pw-box').forEach(function (b) { b.classList.remove('shake-error'); });
-      reset();
-    }, 420);
-  }
-
-  // Build numpad: 1-9 in a 3x3 grid, then an empty cell, 0, and a delete button.
-  padEl.innerHTML = '';
-  var order = [1,2,3,4,5,6,7,8,9];
-  order.forEach(function (n) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = n;
-    btn.addEventListener('click', function () { pressDigit(String(n)); });
-    padEl.appendChild(btn);
-  });
-  const spacer = document.createElement('div');
-  padEl.appendChild(spacer);
-  const zeroBtn = document.createElement('button');
-  zeroBtn.type = 'button';
-  zeroBtn.textContent = '0';
-  zeroBtn.addEventListener('click', function () { pressDigit('0'); });
-  padEl.appendChild(zeroBtn);
-  const delBtn = document.createElement('button');
-  delBtn.type = 'button';
-  delBtn.className = 'num-delete';
-  delBtn.innerHTML = '⌫';
-  delBtn.addEventListener('click', pressDelete);
-  padEl.appendChild(delBtn);
-
-  return { reset: reset, errorShake: errorShake, showSuccess: showSuccess, showError: showError, clearStatus: clearStatus };
-}
 
 /* ---------------------------------------------------------------- */
 /* LOADING OVERLAY                                                    */
@@ -637,94 +548,120 @@ function stopRunningViews_() {
 var accountsData = {};
 var currentType = null;
 var rowUid_ = 0; // shared counter for unique dynamic-field names (used by Symbols' Add rows)
-var accPad;
 
-/* ---- Personal password gate ----
-   One password for the whole Personal area (Account + Expenses). Asked once per
-   page load; the server hands back a signed token (valid ~12h) that gas-bridge
-   attaches to every request. Nothing is stored in localStorage, so closing the tab
-   or reloading asks again. */
+/* ---- Personal login ----
+   Email + password (Supabase Auth on the server). The server hands back a signed token
+   that gas-bridge attaches to every request. The token is kept on this device
+   (localStorage) and renewed on each visit, so you stay logged in until you log out. */
+var PERSONAL_SESSION_KEY_ = 'namuwu_session';
 var personalUnlocked = false;
 var personalAfterUnlock_ = null;
+var personalEmail = '';
+
+(function restorePersonalSession_() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(PERSONAL_SESSION_KEY_) || 'null'); } catch (e) {}
+  if (!s || !s.token) return;
+  window.__personalToken = s.token;
+  personalEmail = s.email || '';
+  personalUnlocked = true;
+  // swap for a fresh token in the background; a rejected one fires 'personal-unauthorized'
+  setTimeout(function () {
+    google.script.run
+      .withSuccessHandler(function (r) { if (r && r.token && personalUnlocked) personalSaveSession_(r.token, r.email); })
+      .withFailureHandler(function () {})
+      .personalRenew();
+  }, 0);
+})();
+
+function personalSaveSession_(token, email) {
+  window.__personalToken = token;
+  personalEmail = email || personalEmail;
+  try { localStorage.setItem(PERSONAL_SESSION_KEY_, JSON.stringify({ token: token, email: personalEmail })); } catch (e) {}
+}
+function personalForgetSession_() {
+  personalUnlocked = false;
+  window.__personalToken = null;
+  try { localStorage.removeItem(PERSONAL_SESSION_KEY_); } catch (e) {}
+}
 
 function requirePersonal(fn) {
   if (personalUnlocked) { fn(); return; }
   openPersonalGate(fn);
 }
 
+function personalGateStatus_(msg, bad) {
+  var el = document.getElementById('acc-gate-status');
+  el.textContent = msg || '';
+  el.classList.toggle('error', !!bad);
+  el.classList.toggle('success', !!msg && !bad);
+}
+
 function openPersonalGate(afterFn) {
   stopSymbolsPolling();
   personalAfterUnlock_ = afterFn || null;
   document.getElementById('accounts-modal').classList.add('active');
-  accPad = PassCode('acc-gate-boxes', 'acc-gate-pad', function (code, resetFn) {
-    showLoading();
+  var form = document.getElementById('acc-gate-form');
+  var em = document.getElementById('acc-gate-email'), pw = document.getElementById('acc-gate-pass');
+  pw.value = '';
+  personalGateStatus_('');
+  setTimeout(function () { (em.value ? pw : em).focus(); }, 60);
+  form.onsubmit = function (ev) {
+    ev.preventDefault();
+    var btn = document.getElementById('acc-gate-go');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    personalGateStatus_('Logging in…');
     google.script.run
       .withSuccessHandler(function (r) {
-        hideLoading();
+        btn.disabled = false;
         if (r && r.ok) {
           personalUnlocked = true;
-          window.__personalToken = r.token;
-          personalLastActive_ = Date.now();
+          personalSaveSession_(r.token, r.email);
+          pw.value = '';
           profileUploadIfNeeded_();
-          accPad.showSuccess('Login successful (๑ᵔ⌔ᵔ๑)');
+          personalGateStatus_('Welcome back (๑ᵔ⌔ᵔ๑)');
           setTimeout(function () {
             document.getElementById('accounts-modal').classList.remove('active');
+            if (typeof homeRefresh === 'function') homeRefresh();
             var fn = personalAfterUnlock_; personalAfterUnlock_ = null;
             if (fn) fn();
-          }, 550);
+          }, 500);
         } else if (r && r.lockedSeconds) {
           var mins = Math.max(1, Math.ceil(r.lockedSeconds / 60));
-          accPad.showError('Too many tries. Locked for ' + mins + ' more minute' + (mins === 1 ? '' : 's') + ' ʕ´-ก̀ʔᐝ');
-          accPad.errorShake();
+          personalGateStatus_('Too many tries. Locked for ' + mins + ' more minute' + (mins === 1 ? '' : 's') + ' ʕ´-ก̀ʔᐝ', true);
+        } else if (r && r.error) {
+          personalGateStatus_(r.error, true);
         } else {
           var left = r && typeof r.attemptsLeft === 'number' ? ' (' + r.attemptsLeft + ' left)' : '';
-          accPad.showError('Incorrect password' + left + ' ʕ´-ก̀ʔᐝ');
-          accPad.errorShake();
+          personalGateStatus_('Wrong email or password' + left + ' ʕ´-ก̀ʔᐝ', true);
+          pw.select();
         }
       })
-      .withFailureHandler(function (err) { hideLoading(); accPad.showError('Something went wrong ʕ´-ก̀ʔᐝ'); resetFn(); })
-      .personalLogin(code);
-  }, 'acc-gate-status');
-  // Always start from a clean slate — no digits, no leftover status text.
-  accPad.reset();
-  accPad.clearStatus();
+      .withFailureHandler(function (err) { btn.disabled = false; personalGateStatus_((err && err.message) || 'Something went wrong ʕ´-ก̀ʔᐝ', true); })
+      .emailLogin(em.value, pw.value);
+  };
 }
 
-// Token expired / rejected by the server → lock again and go home.
+// Token rejected by the server → lock again and go home.
 window.addEventListener('personal-unauthorized', function () {
   if (!personalUnlocked) return;
-  personalUnlocked = false;
-  window.__personalToken = null;
+  personalForgetSession_();
   hideLoading();
-  toast('Session expired — please log in again');
-  goHome('home');
+  if (typeof homeRefresh === 'function') homeRefresh();
+  if (/^\/personal/.test(location.pathname)) goHome('home');
+  toast('Please log in again');
 });
 
-// Auto-lock: 10 minutes without touching anything → Personal locks again.
-// Checked every 20s and whenever the tab comes back (timers sleep in background tabs).
-var PERSONAL_IDLE_MS = 10 * 60 * 1000;
-var personalLastActive_ = Date.now();
-['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (ev) {
-  window.addEventListener(ev, function () { personalLastActive_ = Date.now(); }, { passive: true, capture: true });
-});
 function lockPersonal(reason) {
   if (!personalUnlocked) return;
-  personalUnlocked = false;
-  window.__personalToken = null;
+  personalForgetSession_();
   document.querySelectorAll('.modal-overlay.active').forEach(function (m) { m.classList.remove('active'); });
   hideLoading();
-  var onPersonal = /^\/personal/.test(location.pathname);
-  if (onPersonal) goHome('home');   // back to Home, locked
+  if (/^\/personal/.test(location.pathname)) goHome('home');   // back to Home, locked
   if (typeof homeRefresh === 'function') homeRefresh();
   if (reason) toast(reason);
 }
-function checkPersonalIdle_() {
-  if (personalUnlocked && Date.now() - personalLastActive_ > PERSONAL_IDLE_MS) {
-    lockPersonal('Locked after 10 minutes of no activity ʕ•ᴥ•ʔ');
-  }
-}
-setInterval(checkPersonalIdle_, 20000);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) checkPersonalIdle_(); });
 
 function openAccountsGate() { requirePersonal(loadAccounts); }
 

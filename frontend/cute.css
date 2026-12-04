@@ -346,3 +346,10 @@ html[data-palette="peach"][data-theme="dark"]{ --bg:#2D211B; --cream:#2D211B; --
 .set-chips label{ border:0 !important; box-shadow:none !important; background:none; padding:0; }
 .set-chips input{ accent-color:var(--accent-deep); }
 .numpad button{ border:2px solid var(--edge); }
+/* login form */
+.nm-login{ display:flex; flex-direction:column; gap:12px; width:100%; max-width:320px; margin:0 auto; }
+.nm-login label{ display:flex; flex-direction:column; gap:5px; font-weight:800; font-size:13px; color:var(--ink); }
+.nm-login .input{ width:100%; padding:12px 14px; border-radius:14px; border:2px solid var(--edge); background:var(--surface-soft); color:var(--ink); font:inherit; font-size:16px; }
+.nm-login .input:focus{ outline:3px solid var(--accent); outline-offset:1px; }
+.nm-login-go{ margin-top:4px; padding:12px; font-size:16px; background:var(--accent) !important; color:var(--on-accent) !important; }
+.nm-login-go:disabled{ opacity:.6; }
