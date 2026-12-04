@@ -48,6 +48,7 @@ OUT['bag']=g.out()
 
 # ---------- the stall and the seller: cut from stall_sheet.png and seller_sheet.png, see stallframes.py ----------
 exec(open(os.path.join(os.path.dirname(os.path.abspath('art.py')), 'stallframes.py')).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath('art.py')), 'foodframes.py')).read())
 
 # ---------- the cat: see catframes.py ----------
 exec(open(os.path.join(os.path.dirname(os.path.abspath('art.py')), 'catframes.py')).read())

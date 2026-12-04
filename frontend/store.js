@@ -200,9 +200,14 @@
       }).join('') : '<p class="shop-empty">Your bag is empty — buy something yummy first.</p>';
       return;
     }
-    var SHORT = { noodle: 'Noodles', rice: 'Rice', street: 'Street', jk: 'JP & KR', west: 'West', sweet: 'Sweets', drink: 'Drinks' };
+    // hanging cloth banners, one per kind of food, each with a little dish on it
+    var ICON = { noodle: 'ramen', rice: 'omurice', street: 'ga-ran', jk: 'onigiri', west: 'burger', sweet: 'banh-kem', drink: 'tra-sua' };
+    var dpr = window.devicePixelRatio || 1, wrapW = tabs.parentNode.clientWidth || 320, n = FoodArt.cats.length;
+    var ub = Math.min(4, Math.max(1, Math.floor((wrapW - (n - 1) * 4) / n / 22 * dpr) / dpr)), bn = art('banner', ub);
     tabs.innerHTML = FoodArt.cats.map(function (c) {
-      return '<button type="button" data-shelf="' + c.id + '" style="--tab:' + c.color + '"' + (c.id === shelf ? ' class="on"' : '') + '>' + esc(SHORT[c.id] || c.name) + '</button>';
+      return '<button type="button" data-shelf="' + c.id + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '"' + (c.id === shelf ? ' class="on"' : '') +
+        (bn ? ' style="width:' + bn.w + 'px;height:' + bn.h + 'px;background-image:url(' + bn.url + ');--ub:' + ub + 'px"' : '') +
+        '><img src="' + FoodArt.url(ICON[c.id] || c.id, 2) + '" alt=""></button>';
     }).join('');
     var pg = FoodArt.cats.filter(function (c) { return c.id === shelf; })[0] || FoodArt.cats[0];
     var coin = coinHtml(), pno = FoodArt.cats.indexOf(pg) + 1;

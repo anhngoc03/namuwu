@@ -16,3 +16,4 @@ node_modules/
 .wrangler/
 dist/
 tools/shopart/shopart.json
+tools/shopart/foodpix.json
