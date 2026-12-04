@@ -3324,7 +3324,7 @@ function profileLoad_() {
   profileLoaded_ = true;
   google.script.run
     .withSuccessHandler(function (p) {
-      if (p && p.set) { profileCache_(p); renderHomeGreeting(); }
+      if (p && p.set) { profileCache_(p); renderHomeGreeting(); if (p.palette && window.NamuDeco) NamuDeco.setPalette(p.palette); }
       // never saved on the server yet but set on this device → upload it once unlocked
       else if (p && !p.set && (profileGet_().greeting || profileGet_().photo)) profileNeedsUpload_ = true;
     })

@@ -62,7 +62,7 @@ function isPersonalAction_(action) {
   // Mọi action Expense đều cần token, trừ ô tóm tắt "Today's spending" ở Home (giữ công khai theo yêu cầu).
   if (/Work/.test(action)) return action !== 'getWorkHomeSummary';   // Home chỉ được xem con số
   if (/Post|Calendar/.test(action)) return true;
-  if (action === 'saveHomeProfile') return true;
+  if (action === 'saveHomeProfile' || action === 'saveHomePalette') return true;
   if (action === 'saveVillageNames') return true;      // anyone sees the names, only you change them
   if (/Push|Reminder/.test(action)) return action !== 'runReminders';
   if (/Study/.test(action)) return true;
@@ -1407,7 +1407,7 @@ async function getHomeProfile(env) {
   catch (e) { return { set: false, name: '', photo: '' }; }          // table not created yet
   if (!rows.length) return { set: false, name: '', photo: '' };
   const v = rows[0].value || {};
-  return { set: true, name: v.name || '', photo: v.photo || '', greeting: v.greeting || '', sub: v.sub || '', tagline: v.tagline || '' };
+  return { set: true, name: v.name || '', photo: v.photo || '', greeting: v.greeting || '', sub: v.sub || '', tagline: v.tagline || '', palette: v.palette || '' };
 }
 async function saveHomeProfile(env, [name, photo, text]) {
   name = String(name || '').trim().slice(0, 40);
@@ -1415,12 +1415,24 @@ async function saveHomeProfile(env, [name, photo, text]) {
   const clip = (s, n) => String(s || '').trim().slice(0, n);
   photo = String(photo || '');
   if (photo && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(photo) || photo.length > 300000)) throw new Error('Bad photo');
-  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'profile', value: { name: name, photo: photo, greeting: clip(text.greeting, 40), sub: clip(text.sub, 90), tagline: clip(text.tagline, 40) } }]),
+  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'profile', value: { name: name, photo: photo, greeting: clip(text.greeting, 40), sub: clip(text.sub, 90), tagline: clip(text.tagline, 40), palette: (await getHomeProfile(env)).palette || '' } }]),
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
   return getHomeProfile(env);
 }
 
+// ⚙︎ → Colours: the colour theme everyone sees (kept with the Home words + photo)
+const PALETTES_ = ['chocomint', 'strawberry', 'blueberry', 'matcha', 'taro', 'peach'];
+async function saveHomePalette(env, [palette]) {
+  if (PALETTES_.indexOf(palette) < 0) throw new Error('Unknown colour theme');
+  const cur = await getHomeProfile(env);
+  const v = { name: cur.name, photo: cur.photo, greeting: cur.greeting, sub: cur.sub, tagline: cur.tagline, palette: palette };
+  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'profile', value: v }]),
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+  return { palette: palette };
+}
+
 const ACTIONS = {
+  saveHomePalette,
   personalLogin,
   getHomeProfile,
   getVillageNames,

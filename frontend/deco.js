@@ -117,6 +117,17 @@
     store:    { kind: 'gingham', base: '#f4fffa', c: '#5fc39a', p: 8, stick: ['apple', 'coin', 'heartR', 'sparkle', 'star'] }
   };
 
+  // Home's plaid follows the colour theme (⚙︎ → Colours)
+  var PLAID = {
+    chocomint: { base: '#cdeedf', stripes: [[0, 5, '#765044', .62], [7, 1, '#fff7ec', .8], [10, 2, '#f0a9bd', .8], [13, 1, '#fff7ec', .8]] },
+    strawberry: { base: '#fbd3de', stripes: [[0, 5, '#8c4a5a', .62], [7, 1, '#fff7ec', .8], [10, 2, '#e9768f', .8], [13, 1, '#fff7ec', .8]] },
+    blueberry: { base: '#d3e5fa', stripes: [[0, 5, '#3e5a86', .62], [7, 1, '#fff7ec', .8], [10, 2, '#ffc890', .8], [13, 1, '#fff7ec', .8]] },
+    matcha: { base: '#dbe9c6', stripes: [[0, 5, '#5b6b3a', .62], [7, 1, '#fff7ec', .8], [10, 2, '#f0c08f', .8], [13, 1, '#fff7ec', .8]] },
+    taro: { base: '#e3d8fa', stripes: [[0, 5, '#5e4b8b', .62], [7, 1, '#fff7ec', .8], [10, 2, '#f6d977', .8], [13, 1, '#fff7ec', .8]] },
+    peach: { base: '#ffd9c0', stripes: [[0, 5, '#9a5a3c', .62], [7, 1, '#fff7ec', .8], [10, 2, '#8fd3c4', .8], [13, 1, '#fff7ec', .8]] }
+  };
+  function palette() { return document.documentElement.getAttribute('data-palette') || 'chocomint'; }
+
   function hex(c) { var n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function rnd(seed) { var s = seed >>> 0 || 1; return function () { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
@@ -152,9 +163,10 @@
     var dpr = window.devicePixelRatio || 1, u = unitPx();
     var cssW = band.clientWidth || window.innerWidth, cssH = band.clientHeight || 120;
     var W = Math.ceil(cssW * dpr / u), H = Math.ceil(cssH * dpr / u);
-    var key = cur + ':' + W + 'x' + H + ':' + u;
+    var key = cur + ':' + palette() + ':' + W + 'x' + H + ':' + u;
     if (key === lastKey) return; lastKey = key;
     var f = FABRIC[cur] || FABRIC.home;
+    if (cur === 'home') { var pl = PLAID[palette()] || PLAID.chocomint; f = { kind: 'plaid', base: pl.base, p: 16, stripes: pl.stripes, stick: FABRIC.home.stick }; }
     cv.width = W * u; cv.height = H * u;
     cv.style.width = (W * u / dpr) + 'px'; cv.style.height = (H * u / dpr) + 'px';
     var small = document.createElement('canvas'); small.width = W; small.height = H;
@@ -272,5 +284,12 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.NamuDeco = { page: page, sticker: stickerUrl, paintIcons: paintIcons, redraw: function () { lastKey = ''; draw(); } };
+  // switch the colour theme on this device (the server copy is saved by home.js)
+  function setPalette(k) {
+    if (!PLAID[k]) return;
+    document.documentElement.setAttribute('data-palette', k);
+    try { localStorage.setItem('namuwu_palette', k); } catch (e) {}
+    draw();
+  }
+  window.NamuDeco = { page: page, setPalette: setPalette, palettes: Object.keys(PLAID), sticker: stickerUrl, paintIcons: paintIcons, redraw: function () { lastKey = ''; draw(); } };
 })();

@@ -137,17 +137,43 @@
     if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
     if (typeof syncThemeSwitches_ === "function") syncThemeSwitches_();
   }
+  /* ---------------- ⚙ Colours: 6 themes, each with a light and a dark side ---------------- */
+  var PALS = {
+    chocomint: ['Chocomint', '#DDF1E8', '#F5DCE0', '#765044'],
+    strawberry: ['Strawberry', '#FDE4EA', '#F6A5BC', '#8C4A5A'],
+    blueberry: ['Blueberry', '#DCEBFA', '#FFD8A8', '#3E5A86'],
+    matcha: ['Matcha', '#E6EFD8', '#F2C9A0', '#5B6B3A'],
+    taro: ['Taro', '#EAE3FA', '#FBE29A', '#5E4B8B'],
+    peach: ['Peach', '#FFE7D6', '#A8DCD1', '#9A5A3C']
+  };
+  function renderPalettes() {
+    var box = $('set-palette'); if (!box) return;
+    var cur = document.documentElement.getAttribute('data-palette') || 'chocomint';
+    box.innerHTML = Object.keys(PALS).map(function (k) {
+      var p = PALS[k];
+      return '<button type="button" data-pal="' + k + '"' + (k === cur ? ' class="on"' : '') + '><i style="background:linear-gradient(135deg,' + p[1] + ' 50%,' + p[2] + ' 50%);border-color:' + p[3] + '"></i>' + p[0] + '</button>';
+    }).join('');
+  }
+  function pickPalette(k) {
+    var before = document.documentElement.getAttribute('data-palette');
+    if (k === before) return;
+    NamuDeco.setPalette(k); renderPalettes();
+    call('saveHomePalette', k).catch(function (e) { toast(e.message); });
+  }
+
   function openSettings() {
     if (!unlocked()) return;
     var th = pageTheme();
     document.querySelectorAll('input[name=set-theme]').forEach(function (r) { r.checked = r.value === th; });
     $('village-settings-modal').classList.add('active');
+    renderPalettes();
     renderPush();
     renderDrive();
     call('getReminderSettings').then(fillSettings).catch(function (e) { toast(e.message); });
   }
   function wireSettings() {
     $('nm-gear').onclick = openSettings;
+    $('set-palette').onclick = function (e) { var b = e.target.closest('[data-pal]'); if (b) pickPalette(b.dataset.pal); };
     $('set-close').onclick = function () { $('village-settings-modal').classList.remove('active'); };
     $('set-save').onclick = function () {
       showLoading();
