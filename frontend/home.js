@@ -221,10 +221,6 @@
     $('nm-logout-modal').classList.add('active');
   }
 
-  // Love → "Shop for dinner": what's paid for goes on their table (store.js asks villageShopForLove)
-  var shopForLove = false;
-  window.villageShopForLove = function () { return shopForLove; };
-  window.homeShopForLove = function () { shopForLove = true; openStore(); };
 
   // After lock / unlock and whenever Home is shown.
   function homeRefresh() {
@@ -235,7 +231,7 @@
     loadLeft();
   }
   window.homeRefresh = homeRefresh;
-  window.homeShown = function () { shopForLove = false; homeRefresh(); };
+  window.homeShown = function () { homeRefresh(); };
 
   document.addEventListener('DOMContentLoaded', function () {
     if (!$('nm-star')) return;
@@ -244,8 +240,6 @@
     $('nm-logout-yes').onclick = function () { $('nm-logout-modal').classList.remove('active'); lockPersonal('Logged out ✿'); homeRefresh(); };
     $('set-home').onclick = function () { requirePersonal(openProfileModal); };
     $('nm-back').onclick = function () {
-      // shopping for dinner from Love: back to Love, with the table set
-      if (shopForLove && $('store-view').style.display === 'block') { shopForLove = false; openLove(); return; }
       goHome('home');
     };
     var cards = {
@@ -253,7 +247,7 @@
       'nm-open-notes': function () { requirePersonal(openNotes); },
       'nm-open-love': function () { requirePersonal(openLove); },
       'nm-open-goals': function () { requirePersonal(openGoals); },
-      'open-store': function () { shopForLove = false; openStore(); }
+      'open-store': function () { openStore(); }
     };
     Object.keys(cards).forEach(function (id) { var b = $(id); if (b) b.onclick = cards[id]; });
     wireSettings();

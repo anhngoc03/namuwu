@@ -1543,7 +1543,6 @@ const ACTIONS = {
   cancelLovePhotoUpload,
   startLoveFrameUpload,
   setLoveFrame,
-  saveLoveFood,
 
   getStudyData,
   getStudyPlan,
@@ -1830,9 +1829,7 @@ async function getLoveData(env) {
   try { him = (await sb(env, 'calendar_notes?kind=eq.him&select=day,note,repeat&order=day.asc')).map((r) => ({ day: r.day, note: r.note || '', repeat: r.repeat || '' })); }
   catch (e) { him = []; }
   const g = await googleSaved_(env).catch(() => ({}));
-  let food = [];
-  try { const fr = await sb(env, 'app_settings?key=eq.love_food&select=value'); food = (fr[0] && fr[0].value && fr[0].value.items) || []; } catch (e) { food = []; }
-  return { today: vnNow_().date, memories: mem.map((m) => loveMemoryOut_(m, ph)), him, frame: g.loveFrame || '', food };
+  return { today: vnNow_().date, memories: mem.map((m) => loveMemoryOut_(m, ph)), him, frame: g.loveFrame || '' };
 }
 
 
@@ -2304,19 +2301,6 @@ async function deleteLoveFundSpend(env, [id, period]) {
   return getLoveFund(env, [period]);
 }
 
-/* ---- Love: food they "order" — shows on the table at their meals (up to 4 dishes) ---- */
-async function saveLoveFood(env, [items]) {
-  const clean = (Array.isArray(items) ? items : []).slice(0, 4).map((it) => ({
-    name: String((it && it.name) || '').trim().slice(0, 60),
-    key: /^[a-z0-9-]{2,30}$/.test(String((it && it.key) || '')) ? String(it.key) : '',      // a dish from the menu book (pixel art)
-    img: loveFoodImgOk_(String((it && it.img) || '')) ? String(it.img) : ''
-  })).filter((it) => it.name);
-  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'love_food', value: { items: clean } }]), prefer: 'resolution=merge-duplicates,return=minimal' });
-  return { food: clean };
-}
-function loveFoodImgOk_(u) {
-  return /^https:\/\/upload\.wikimedia\.org\/[^\s"'<>]+$/.test(u) || (/^data:image\/svg\+xml;base64,[A-Za-z0-9+\/=]+$/.test(u) && u.length < 60000);
-}
 async function saveLoveMemory(env, [m]) {
   m = m || {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(m.day || '')) throw new Error('Pick a date');

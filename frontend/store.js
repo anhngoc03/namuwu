@@ -255,10 +255,6 @@
       cart = {}; saveCart(); persist(); paintWallet(true); bumpBtn('shop-bag-btn');
       renderSide();
       say('Thank you!');
-      // shopping from the Love page: dinner goes onto your table there too
-      if (window.villageShopForLove && window.villageShopForLove() && window.loveSetTable) {
-        window.loveSetTable(keys.slice(0, 4).map(function (k) { return { name: byKey(k)[1], key: k }; })).catch(function () {});
-      }
     });
   }
 

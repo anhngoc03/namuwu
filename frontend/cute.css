@@ -254,11 +254,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible{ outline:3px s
 .love-frame-empty{ font-weight:800; color:#a17a6b; padding:10px; }
 .love-tabs{ display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:4px; }
 .love-tabs .nm-card{ padding:16px 6px 12px; }
-.love-table{ grid-column:1 / -1; }
-.love-food{ display:flex; flex-wrap:wrap; gap:10px; }
-.love-dish{ display:flex; align-items:center; gap:8px; padding:6px 14px 6px 6px; border-radius:999px; background:var(--surface); border:2px solid var(--edge); box-shadow:none; font-weight:800; font-size:14px; }
-.love-dish img{ width:34px; height:34px; image-rendering:pixelated; }
-.love-food-empty{ margin:0; font-weight:700; opacity:.65; }
 @media (max-width:760px){ .love-page > .love-tabs{ order:-1; } }
 
 @keyframes nmPop{ 0%{ transform:scale(.85); opacity:.3; } 100%{ transform:scale(1); opacity:1; } }

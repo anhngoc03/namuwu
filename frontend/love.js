@@ -52,12 +52,6 @@ function loveRenderPage() {
     if (url) { if (img.getAttribute('src') !== url) img.src = url; img.hidden = false; empty.hidden = true; }
     else { img.hidden = true; empty.hidden = false; }
   }
-  var box = document.getElementById('love-food'); if (!box) return;
-  var food = loveData.food || [];
-  box.innerHTML = food.length ? food.map(function (f) {
-    var pic = window.FoodArt && f.key ? FoodArt.url(f.key, 4) : '';
-    return '<div class="love-dish">' + (pic ? '<img src="' + pic + '" alt="">' : '') + '<span>' + loveEsc(f.name || '') + '</span></div>';
-  }).join('') : '<p class="love-food-empty">Nothing yet — go to the shop and pick dinner ♡</p>';
 }
 
 /* ---------- the album book: cover, then one memory per spread (info on top, photo below) ---------- */
@@ -201,13 +195,6 @@ function ltRender() {
 function ltOpen() { document.getElementById('lt-year').value = ''; ltRender(); var w = document.getElementById('love-tl'); w.classList.add('on'); requestAnimationFrame(function () { w.classList.add('in'); }); }
 function ltClose() { var w = document.getElementById('love-tl'); w.classList.remove('in'); setTimeout(function () { w.classList.remove('on'); }, 300); }
 
-// bought at the shop on a drive (store.js → here): up to 4 dishes go on their table
-window.loveSetTable = function (items) {
-  return lovePromise('saveLoveFood', (items || []).slice(0, 4)).then(function (r) {
-    if (typeof loveData !== 'undefined' && loveData) loveData.food = (r && r.food) || [];
-    loveRenderPage();
-  });
-};
 function loveSetFrame(file) {
   if (!file) return;
   toast('Putting it in the frame…');
@@ -379,7 +366,6 @@ function loveWire() {
   document.getElementById('love-tl-btn').onclick = ltOpen;
   document.getElementById('love-album-btn').onclick = function () { lbOpen(); };
   document.getElementById('love-frame').onclick = function () { document.getElementById('love-frame-file').click(); };
-  document.getElementById('love-shop-btn').onclick = function () { if (window.homeShopForLove) homeShopForLove(); };
   document.getElementById('lt-close').onclick = ltClose;
   document.getElementById('lt-year').onchange = ltRender;
   document.getElementById('lt-list').addEventListener('click', function (e) {
