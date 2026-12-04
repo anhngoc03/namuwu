@@ -385,13 +385,16 @@ html[data-palette="peach"][data-theme="dark"]{ --bg:#2D211B; --cream:#2D211B; --
 .shop-side-head{ display:flex; justify-content:space-between; align-items:center; margin:0 0 10px; font-size:16px; color:var(--ink); }
 .shop-link{ border:0; background:none; color:var(--accent-deep); font:inherit; font-weight:800; font-size:14px; cursor:pointer; padding:4px 0; }
 /* the menu: a little book, one page per kind of food, bookmarks sticking out of the right edge */
-.shop-book{ position:relative; margin-right:38px; min-height:470px; padding:14px 14px 30px; box-sizing:border-box; border-radius:6px 16px 16px 6px;
+.shop-bookwrap{ position:relative; margin-right:38px; }
+.shop-book{ position:relative; z-index:1; min-height:470px; padding:14px 14px 30px; box-sizing:border-box; border-radius:6px 16px 16px 6px;
   background:var(--surface); border:2px solid var(--edge); box-shadow:inset 8px 0 0 -4px var(--line); color:var(--ink); }
-.shop-book.bag{ margin-right:0; min-height:0; }
-.store-tabs{ position:absolute; top:18px; left:100%; display:flex; flex-direction:column; gap:6px; }
-.store-tabs button{ width:30px; padding:10px 4px 10px 6px; margin-left:-2px; border:2px solid var(--edge); border-left:0; border-radius:0 10px 10px 0;
+.shop-book.bag{ min-height:0; }
+/* bookmarks: tucked in under the page, so the page edge runs smoothly over them */
+.store-tabs{ position:absolute; z-index:0; top:18px; left:calc(100% - 14px); display:flex; flex-direction:column; gap:6px; }
+.store-tabs[hidden]{ display:none; }
+.store-tabs button{ width:44px; padding:10px 4px 10px 16px; border:2px solid var(--edge); border-radius:0 10px 10px 0;
   background:var(--tab); color:#493832; font:800 11.5px/1 Nunito, sans-serif; writing-mode:vertical-rl; white-space:nowrap; cursor:pointer; }
-.store-tabs button.on{ width:38px; }
+.store-tabs button.on{ width:52px; }
 .shop-list{ display:block; max-height:none; }
 .shop-page-head{ display:inline-block; padding:5px 14px; margin-bottom:12px; border-radius:999px; background:var(--tab); color:#493832; font-weight:800; font-size:14px; }
 .shop-dishes{ display:grid; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); gap:10px; }
