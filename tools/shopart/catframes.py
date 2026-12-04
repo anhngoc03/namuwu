@@ -48,24 +48,26 @@ _chewO = _ed(_sit, _HAPPY + [(11, 21, 'k'), (12, 21, 'r'), (13, 21, 'k'), (12, 2
 _chewC = _ed(_sit, _HAPPY + [(11, 21, 'k'), (13, 21, 'k')])
 # walking: the standing body with new legs that really step (4 frames, diagonal pairs swing together)
 _BODY = [r for r in _stand[:30]] + ['.' * len(_stand[0])] * 8
-def _leg(g, x, top, length, fur, paw):
-    for y in range(top, top + length):
-        g[y][x] = 'k'; g[y][x + 3] = 'k'
-        g[y][x + 1] = g[y][x + 2] = (paw if y >= top + length - 2 else fur)
-    for i in range(4): g[top + length][x + i] = 'k'
-def _walk(a, b, lift_a, lift_b, bob):
+def _leg(g, x, top, length, fur, paw, dx):
+    # a leg that slants: the hip stays put, the paw swings dx pixels forward/back
+    for r in range(length):
+        sx = x + round(dx * r / max(1, length - 1))
+        g[top + r][sx] = 'k'; g[top + r][sx + 3] = 'k'
+        g[top + r][sx + 1] = g[top + r][sx + 2] = (paw if r >= length - 2 else fur)
+    for i in range(4): g[top + length][x + dx + i] = 'k'
+def _walk(p1, p2, lift1, lift2, bob):
+    # p1 = near front + far back leg, p2 = far front + near back leg (diagonal pairs move together)
     rows = (_BODY[1:30] + [_BODY[29]] if bob else _BODY[:30])
     g = [list(r) for r in rows] + [list('.' * len(rows[0])) for _ in range(8)]
-    # body underside: an outline under the belly between the legs
     for x in range(len(g[0])):
         if g[29][x] not in '.k': g[30][x] = 'k'
-    # far legs first (a shade darker), then the near ones on top
-    _leg(g, 12 + b, 30, 6 - lift_b, 'g', 'g')     # far front leg
-    _leg(g, 21 + a, 30, 6 - lift_a, 'B', 'g')     # far back leg
-    _leg(g, 8 + a, 30, 6 - lift_a, 'w', 'w')      # near front leg (white)
-    _leg(g, 24 + b, 30, 6 - lift_b, 'b', 'w')     # near back leg, white sock
+    _leg(g, 12, 30, 6 - lift2, 'g', 'g', p2)     # far front leg (a shade darker)
+    _leg(g, 21, 30, 6 - lift1, 'B', 'g', p1)     # far back leg
+    _leg(g, 8, 30, 6 - lift1, 'w', 'w', p1)      # near front leg (white)
+    _leg(g, 24, 30, 6 - lift2, 'b', 'w', p2)     # near back leg, white sock
     return [''.join(r) for r in g]
-_WALK = [_walk(-2, 1, 0, 0, False), _walk(0, 0, 1, 0, True), _walk(1, -2, 0, 0, False), _walk(0, 0, 0, 1, True)]
+# she faces left, so forward = -x: reach, pass, push, pass
+_WALK = [_walk(-2, 2, 0, 0, False), _walk(0, 0, 0, 1, True), _walk(2, -2, 0, 0, False), _walk(0, 0, 1, 0, True)]
 # breathing while asleep: the top of her rises a pixel and settles again
 def _breathe(rows, upto):
     g = [list(r) for r in rows]

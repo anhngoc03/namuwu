@@ -79,7 +79,7 @@
   function fitStall() {
     var st = $('shop-stall'); if (!st) return;
     var avail = Math.min(st.parentNode.clientWidth || 336, 520), dpr = window.devicePixelRatio || 1;
-    U = Math.max(1.5, Math.floor(avail * dpr / 112) / dpr);
+    U = Math.max(1.5, Math.floor(avail * dpr / 122) / dpr);
     st.style.setProperty('--u', U + 'px');
     paintArt(st);
     seller(sellerFace);
@@ -89,20 +89,27 @@
   /* ---------------- the seller and her bubble ---------------- */
   var sellerFace = 'seller', talkT = null, blinkT = null, bubbleT = null, typeT = null;
   function seller(face) { sellerFace = face; var a = art(face, U), el = $('shop-seller'); if (a && el) { el.src = a.url; el.style.width = a.w + 'px'; el.style.height = a.h + 'px'; } }
+  // now and then she changes her look: a smile, the basket of apples, a little blush with a heart, a wave with a note
+  var MOODS = [['sellerSmile', ''], ['sellerBasket', ''], ['sellerBlush', '♥'], ['sellerTalk', '♪'], ['sellerSmile', '']];
   function blinkLoop() {
     clearTimeout(blinkT);
     blinkT = setTimeout(function () {
       if (!visible()) return;
-      if (sellerFace === 'seller') { seller('sellerBlink'); setTimeout(function () { if (sellerFace === 'sellerBlink') seller('seller'); }, 160); }
+      if (sellerFace === 'seller' && $('store-say').hidden) {
+        var m = pick(MOODS), mo = $('shop-mood');
+        seller(m[0]);
+        if (m[1] && mo) { mo.textContent = m[1]; mo.classList.remove('on'); void mo.offsetWidth; mo.classList.add('on'); }
+        setTimeout(function () { if (sellerFace === m[0]) seller('seller'); }, 1600 + Math.random() * 1400);
+      }
       blinkLoop();
-    }, 2600 + Math.random() * 2600);
+    }, 2600 + Math.random() * 3000);
   }
   function say(text) {
     var b = $('store-say'); if (!b) return;
     clearInterval(typeT); clearTimeout(bubbleT); clearInterval(talkT);
     b.hidden = false; b.textContent = ''; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-    var i = 0, mouth = false;
-    talkT = setInterval(function () { mouth = !mouth; seller(mouth ? 'sellerTalk' : 'seller'); }, 130);
+    var i = 0;
+    seller(text === 'Thank you!' ? 'sellerSmile' : 'sellerTalk');
     typeT = setInterval(function () {
       i++; b.textContent = text.slice(0, i);
       if (i >= text.length) {
@@ -119,7 +126,7 @@
   // modes: sleep · walk · sit · jump (now and then) · chase (follows the food you drag) · eat · happy
   // cat.x = where her head is on the floor (stall pixels); HEAD = the head's column in each frame; the art faces left
   var HEAD = { cat_sit: 12, cat_sit34: 11, cat_walk0: 10, cat_walk1: 10, cat_walk2: 10, cat_walk3: 10, cat_sleep: 12, cat_sleepB: 12, cat_happy: 12, cat_chewO: 12, cat_chewC: 12 };
-  var X0 = 20, X1 = 92;   // floor limits for her head
+  var X0 = 20, X1 = 102;   // floor limits for her head
   var cat = { mode: 'sleep', x: 70, dir: -1, target: 70, until: 0, step: 0, frame: 'cat_sleep', jy: 0 }, catT = null;
   function cu() { var dpr = window.devicePixelRatio || 1; return Math.max(1, Math.round(U * 0.72 * dpr)) / dpr; }   // her pixel size: a bit finer than the stall's
   function catDraw() {
