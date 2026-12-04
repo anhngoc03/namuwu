@@ -54,30 +54,23 @@ _F['happy'] = _head(_N[11], 25, 12, _face('happy'))
 _F['chewO'] = _head(_N[11], 25, 12, _face('happy', 'open'))
 _F['chewC'] = _head(_N[11], 25, 12, _face('happy'))
 # sleeping: curled up like a loaf, head tucked on the right (traced from the curled-cat reference, in her greys)
-_SLEEP = ['...........ssbbbbssbb.................',
-          '........bbbbsbbbbsbbbbbb..............',
-          '......sbbbbbsbbbbsbbbbbbbb............',
-          '.....bbsbbbbsbbbbsbbbbbbbbbb..........',
-          '....bbbbsbbbbsbbsbbbbbblblllb.........',
-          '...sbbbbbsbbbbbbbbbbbblwlwwlllb.......',
-          '..bbssbbbbbbbbbbbbbbblwwwwllbbbs......',
-          '..bbbbsbbbbbbbbblbbblwwwwwlbppbbs.....',
-          '.bsbbbbbbbbbbblwwlblwwwwwlbbpppbb.....',
-          '.bbssbbbbbbbllwwwllwwwwwwlbbwwlbbbb...',
-          'sbbbbbbbbbbbwwwwwwwwwwwwwbbbbbbbbsbbb.',
-          'sbbbbbbbbbbbbwwwwwwwwwwwwlbbbbbbbbsppb',
-          'sbbbbbbbbbbbbwwwwwwwwwmmwwlbbbblbbwm..',
-          'bbbbbbbbbbbblwwwwwwwwwwwmmwkbbklbbb...',
-          'sbbbbbbbbbllwwwwwmwwwwwwwmwwkklpbbs...',
-          '.bbbbbllllwwwwm......mmmmmpwlwmmbs....',
-          '..bbbbbbbmmmmb.bbbbb........ppmms.....',
-          '...sbbbbbbbbbbbbbllb..................',
-          '......ssssssbsssbb....................']
+_SLEEP = ['......bbbbbbbb..........',
+          '....bsbbbsbbbbbb........',
+          '...bbsbbbsbbbsbbll......',
+          '..bsbbbbbbsbbslwwbb.....',
+          '.bsbbbbbbbbbbwwwlbpb....',
+          '.bsbbbbbbwwlwwwwbbpbb...',
+          'bsbbbbblwwwlwwwwbbbbbbb.',
+          'sbbbbbbbwwwwwwwplbbbbbp.',
+          'bbbbbbbbwwwwwwwmkwblbb..',
+          'bbbbbllwwwmmwwwmmkklbs..',
+          '.bbbbbbmbbbb......pwp...',
+          '...sbbbbbbbb............']
 _SP = {"b": "#898c93", "s": "#767980", "d": "#5d6067", "w": "#e4e4e8", "l": "#c8c8cd", "m": "#a9acb3", "p": "#f2a0b4", "k": "#13151b"}
 _g = G(40, 26)
 for _j, _r in enumerate(_SLEEP):
     for _i, _c in enumerate(_r):
-        if _c != '.': _g.set(1 + _i, 25 - len(_SLEEP) + _j, _SP[_c])
+        if _c != '.': _g.set(8 + _i, 25 - len(_SLEEP) + _j, _SP[_c])
 _g.outline('#13151b')
 _sleep = _g.out()
 _PAL['l'] = '#a9acb3'

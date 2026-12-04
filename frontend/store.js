@@ -118,7 +118,7 @@
   /* ---------------- the cat (frames from the old cat.gif, plus a few new poses) ---------------- */
   // modes: sleep · walk · sit · jump (now and then) · chase (follows the food you drag) · eat · happy
   // cat.x = where her head is on the floor (art pixels); every frame is a 40×26 stage, ANCHOR = the head's column in it
-  var ANCHOR = { cat_sleep: 31, cat_front: 31, cat_happy: 31, cat_chewO: 31, cat_chewC: 31, cat_jump10: 33 };
+  var ANCHOR = { cat_sleep: 27, cat_front: 31, cat_happy: 31, cat_chewO: 31, cat_chewC: 31, cat_jump10: 33 };
   var JUMP = ['cat_crouchA', 'cat_crouchA', 'cat_crouchA', 'cat_jump3', 'cat_jump4', 'cat_jump5', 'cat_jump6', 'cat_jump7', 'cat_jump8', 'cat_jump9', 'cat_jump10', 'cat_jump10'];
   var CS = 1.5;           // the cat is drawn 1.5× the stall's pixel size
   var X0 = 22, X1 = 92;   // floor limits for her head
@@ -179,6 +179,7 @@
     stock();
     var tabs = $('store-tabs'), list = $('store-goods');
     $('shop-side-title').textContent = side === 'bag' ? 'Your bag · drag food to the cat' : 'Menu';
+    $('shop-book').classList.toggle('bag', side === 'bag');
     $('shop-side-back').hidden = side !== 'bag';
     tabs.hidden = side === 'bag';
     list.classList.toggle('bag', side === 'bag');
@@ -189,13 +190,18 @@
       }).join('') : '<p class="shop-empty">Your bag is empty — buy something yummy first.</p>';
       return;
     }
-    tabs.innerHTML = SHELVES.map(function (s) { return '<button type="button" data-shelf="' + s[0] + '"' + (s[0] === shelf ? ' class="on"' : '') + '>' + esc(s[1]) + '</button>'; }).join('');
-    var coin = coinHtml();
-    list.innerHTML = GOODS.filter(function (g) { return g[3] === shelf; }).map(function (g) {
-      var n = cart[g[0]] || 0;
-      return '<div class="shop-row"><img src="' + pic(g[0]) + '" alt=""><b>' + esc(g[1]) + '</b><span class="shop-price">' + coin + g[2] + '</span>' +
-        '<button type="button" class="shop-add" data-add="' + g[0] + '" aria-label="Add ' + esc(g[1]) + '">+' + (n ? '<i>' + n + '</i>' : '') + '</button></div>';
+    var SHORT = { noodle: 'Noodles', rice: 'Rice', street: 'Street', jk: 'JP & KR', west: 'West', sweet: 'Sweets', drink: 'Drinks' };
+    tabs.innerHTML = FoodArt.cats.map(function (c) {
+      return '<button type="button" data-shelf="' + c.id + '" style="--tab:' + c.color + '"' + (c.id === shelf ? ' class="on"' : '') + '>' + esc(SHORT[c.id] || c.name) + '</button>';
     }).join('');
+    var cat = FoodArt.cats.filter(function (c) { return c.id === shelf; })[0] || FoodArt.cats[0];
+    var coin = coinHtml(), pno = FoodArt.cats.indexOf(cat) + 1;
+    list.innerHTML = '<div class="shop-page-head" style="--tab:' + cat.color + '">' + esc(cat.name) + '</div><div class="shop-dishes">' +
+      GOODS.filter(function (g) { return g[3] === shelf; }).map(function (g) {
+        var n = cart[g[0]] || 0;
+        return '<button type="button" class="shop-dish' + (n ? ' on' : '') + '" data-add="' + g[0] + '" aria-label="Add ' + esc(g[1]) + '"><img src="' + pic(g[0]) + '" alt="">' +
+          '<span>' + esc(g[1]) + '</span><em class="shop-price">' + coin + g[2] + '</em>' + (n ? '<i>' + n + '</i>' : '') + '</button>';
+      }).join('') + '</div><small class="shop-pno">' + pno + '</small>';
   }
   function paintWallet(bump) {
     var s = state(), w = $('shop-coins'); if (!w) return;
