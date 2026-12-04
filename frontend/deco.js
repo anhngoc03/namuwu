@@ -68,6 +68,38 @@
   var urlCache = {};
   function stickerUrl(name) { return urlCache[name] || (urlCache[name] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(name))); }
 
+  /* ---------- pixel icons (the cards: Work, Money…): rows of letters, '.' = empty ---------- */
+  var PAL = {
+    o: '#5b3a2e', w: '#ffffff', h: '#ffffff',
+    r: '#ec5866', R: '#b93a48', p: '#f8a5bb', P: '#e87897',
+    y: '#f8cf4a', Y: '#dca12a', g: '#72c15e', G: '#3f8c3c',
+    b: '#9a6644', B: '#6e452d', m: '#9aaec2', M: '#6d8299',
+    s: '#f07aa3', l: '#b99cf0', L: '#8f6fd6', c: '#86bdf2', C: '#4f8fd6',
+    n: '#f6a052', N: '#d77a2a', k: '#4a3028', e: '#fbe3c4'
+  };
+  var SPR = {
+    heart: ['.oo...oo.', 'ohpo.oppo', 'ohppopppo', 'opppppppo', '.opppppo.', '..opppo..', '...opo...', '....o....'],
+    heartR: ['.oo...oo.', 'ohro.orro', 'ohrrorrro', 'orrrrrrro', '.orrrrro.', '..orrro..', '...oro...', '....o....'],
+    star: ['....o....', '...oyo...', 'oooohyooo', 'oyyhyyyyo', '.oyyyyyo.', '..oyyyo..', '.oyyoyyo.', '.oyo.oyo.', '.oo...oo.'],
+    apple: ['.....bgg.', '.....bg..', '..ooobooo', '.orhrrrrro', '.orhrrrrro', '.orrrrrrro', '.orrrrrrro', '..orrrrro.', '...oo.oo..'],
+    flower: ['.oo...oo.', 'oppo.oppo', 'opppopppo', '.ooyyyoo.', '..oyYyo..', '.ooyyyoo.', 'opppopppo', 'oppo.oppo', '.oo...oo.'],
+    flowerL: ['.oo...oo.', 'ollo.ollo', 'olllolllo', '.ooyyyoo.', '..oyYyo..', '.ooyyyoo.', 'olllolllo', 'ollo.ollo', '.oo...oo.'],
+    button: ['..ooooo..', '.occccco.', 'occhcccco', 'occoCocco', 'occccccco', 'occoCocco', 'occccccco', '.occccco.', '..ooooo..'],
+    buttonP: ['..ooooo..', '.opppppo.', 'opphppppo', 'oppoPoppo', 'opppppppo', 'oppoPoppo', 'opppppppo', '.opppppo.', '..ooooo..'],
+    swirl: ['sssssss', 's.....s', 's.sss.s', 's.s.s.s', 's.s...s', 's.sssss', 's......', 'sssssss'],
+    clover: ['.oo...oo.', 'oggo.oggo', 'ogggogggo', '.ooGgGoo.', '..oGgGo..', '.ooGgGoo.', 'ogggogggo', 'oggo.oggo', '.oo..o.o.', '.....o...'],
+    sparkle: ['...w...', '...w...', '..www..', 'wwwwwww', '..www..', '...w...', '...w...'],
+    sparkleY: ['...y...', '..yhy..', 'yyhhhyy', '..yhy..', '...y...'],
+    coin: ['..ooooo..', '.oyyyyyo.', 'oyhyyyyyo', 'oyhyYyyyo', 'oyyyYyyyo', 'oyyyYyyyo', 'oyyyyyyYo', '.oyyyyYo.', '..ooooo..'],
+    clip: ['..mmmm.', '.m....m', '.m.mm.m', '.m.m..m', '.m.m..m', '.m.m..m', '.m.m..m', '.m.m.m.', '.m...m.', '..mmm..'],
+    moon: ['..ooo...', '.oyyo...', 'oyyo....', 'oyho....', 'oyho....', 'oyyyo..o', '.oyyyyyo', '..ooooo.'],
+    leaf: ['.....oooo', '...ooggGo', '..ogggGgo', '.ogggGggo', '.oggGgggo', '.ogGgggo.', '.oGgggo..', 'oGoooo...', 'o........'],
+    pencil: ['.......oo.', '......oPpo', '.....oeooo', '....oyyyo.', '...oyyyo..', '..oyyyo...', '.oeyyo....', '.oeeo.....', 'oko.......'],
+    flag: ['o.......', 'oooooo..', 'onnnnno.', 'onhnnnno', 'onnnnno.', 'oooooo..', 'o.......', 'o.......', 'o.......', 'B.......'],
+    key: ['.ooo.......', 'oyyyo......', 'oy.yoooooo.', 'oyyyyyyyyyo', '.ooo.oo.oo.'],
+    bow: ['oo.......oo', 'opoo...oopo', 'opppo.opppo', 'oppppPppppo', 'opppo.opppo', 'opoo...oopo', 'oo.......oo']
+  };
+
   /* ---------- the fabric of each page ---------- */
   // gingham: base + one colour in both directions; plaid: a list of stripes [offset, width, colour, alpha]
   var FABRIC = {
@@ -89,6 +121,27 @@
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function rnd(seed) { var s = seed >>> 0 || 1; return function () { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  function sprite(name) {
+    var rows = SPR[name] || SPR.star, w = 0;
+    rows.forEach(function (r) { if (r.length > w) w = r.length; });
+    return { w: w, h: rows.length, at: function (x, y) { var ch = (rows[y] || '')[x]; return ch && ch !== '.' ? ch : null; } };
+  }
+
+  // paints one sticker into ImageData-like pixel setter: shadow, white outline, then the art
+  function stamp(px, W, H, name, x0, y0, flip) {
+    var s = sprite(name);
+    var on = function (x, y) { if (x < 0 || y < 0 || x >= s.w || y >= s.h) return null; return s.at(flip ? s.w - 1 - x : x, y); };
+    var edge = function (x, y) {
+      if (on(x, y)) return true;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (on(x + dx, y + dy)) return true;
+      return false;
+    };
+    var x, y;
+    for (y = -1; y <= s.h + 1; y++) for (x = -1; x <= s.w; x++) if (edge(x, y - 1)) px(x0 + x, y0 + y, [70, 40, 30], .28);   // shadow, 1 down
+    for (y = -1; y <= s.h; y++) for (x = -1; x <= s.w; x++) if (edge(x, y)) px(x0 + x, y0 + y, [255, 253, 246], 1);
+    for (y = 0; y < s.h; y++) for (x = 0; x < s.w; x++) { var ch = on(x, y); if (ch) px(x0 + x, y0 + y, hex(PAL[ch] || '#000000'), 1); }
+  }
 
   /* ---------- the band ---------- */
   var cur = 'home', band, cv, lastKey = '';
@@ -167,9 +220,32 @@
       return '<img src="' + stickerUrl(name) + '" alt="" style="left:' + Math.round(x) + 'px;top:' + y + 'px;width:' + sz + 'px;height:' + sz + 'px;transform:rotate(' + rot + 'deg)">';
     }).join('');
   }
-  // stickers as icons on cards: <i data-sticker="heart">
+  // a sticker as a small picture (for cards, icons): data URL, crisp at this screen's pixel ratio
+  var iconCache = {};
+  function icon(name, unit) {
+    var dpr = window.devicePixelRatio || 1, u = Math.max(1, Math.round((unit || 3) * dpr)), k = name + u;
+    if (iconCache[k]) return iconCache[k];
+    var s = sprite(name), W = s.w + 2, H = s.h + 3;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+    var px = function (x, y, col, a) {
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      var i = (y * W + x) * 4, ia = d[i + 3] / 255, oa = a + ia * (1 - a);
+      d[i] = (col[0] * a + d[i] * ia * (1 - a)) / oa; d[i + 1] = (col[1] * a + d[i + 1] * ia * (1 - a)) / oa; d[i + 2] = (col[2] * a + d[i + 2] * ia * (1 - a)) / oa; d[i + 3] = oa * 255;
+    };
+    stamp(px, W, H, name, 1, 1, false);
+    g.putImageData(img, 0, 0);
+    var big = document.createElement('canvas'); big.width = W * u; big.height = H * u;
+    var bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, W * u, H * u);
+    return (iconCache[k] = { url: big.toDataURL(), w: W * u / dpr, h: H * u / dpr });
+  }
+  // pixel icons on cards: <i data-sticker="heart">, crisp at this screen's pixel ratio
   function paintIcons(root) {
-    (root || document).querySelectorAll('[data-sticker]').forEach(function (el) { el.style.backgroundImage = 'url("' + stickerUrl(el.dataset.sticker) + '")'; });
+    (root || document).querySelectorAll('[data-sticker]').forEach(function (el) {
+      var ic = icon(el.dataset.sticker, Number(el.dataset.unit) || 4);
+      el.style.backgroundImage = 'url(' + ic.url + ')';
+      el.style.width = ic.w + 'px'; el.style.height = ic.h + 'px';
+    });
   }
 
   function page(key) {
@@ -189,7 +265,7 @@
     var watchDpr = function () {
       if (!window.matchMedia) return;
       var mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
-      var f = function () { lastKey = ''; draw(); mq.removeEventListener && mq.removeEventListener('change', f); watchDpr(); };
+      var f = function () { lastKey = ''; iconCache = {}; draw(); paintIcons(); mq.removeEventListener && mq.removeEventListener('change', f); watchDpr(); };
       mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener && mq.addListener(f);
     };
     watchDpr();

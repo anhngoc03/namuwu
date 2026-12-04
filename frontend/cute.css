@@ -282,8 +282,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible{ outline:3px s
 /* real-looking stickers on the band (deco.js) and on the cards */
 .nm-stickers{ position:absolute; inset:0; }
 .nm-stickers img{ position:absolute; display:block; user-select:none; -webkit-user-drag:none; }
-.nm-ic{ width:44px; height:44px; image-rendering:auto; background-size:contain; background-position:center; }
-.love-tabs .nm-ic{ width:40px; height:40px; }
+.nm-ic{ image-rendering:pixelated; background-size:100% 100%; }
 
 /* the row of round buttons: all the same circle, the icons the same size */
 .nm-row .nm-round, .nm-row .theme-switch.nm-theme{ width:46px; height:46px; min-width:46px; padding:0; display:inline-grid; place-items:center; font-size:22px; line-height:1; }
