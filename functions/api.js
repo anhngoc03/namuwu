@@ -1407,13 +1407,15 @@ async function getHomeProfile(env) {
   catch (e) { return { set: false, name: '', photo: '' }; }          // table not created yet
   if (!rows.length) return { set: false, name: '', photo: '' };
   const v = rows[0].value || {};
-  return { set: true, name: v.name || '', photo: v.photo || '' };
+  return { set: true, name: v.name || '', photo: v.photo || '', greeting: v.greeting || '', sub: v.sub || '', tagline: v.tagline || '' };
 }
-async function saveHomeProfile(env, [name, photo]) {
-  name = String(name || '').trim().slice(0, 24);
+async function saveHomeProfile(env, [name, photo, text]) {
+  name = String(name || '').trim().slice(0, 40);
+  text = text || {};
+  const clip = (s, n) => String(s || '').trim().slice(0, n);
   photo = String(photo || '');
   if (photo && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(photo) || photo.length > 300000)) throw new Error('Bad photo');
-  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'profile', value: { name: name, photo: photo } }]),
+  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'profile', value: { name: name, photo: photo, greeting: clip(text.greeting, 40), sub: clip(text.sub, 90), tagline: clip(text.tagline, 40) } }]),
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
   return getHomeProfile(env);
 }

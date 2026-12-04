@@ -564,9 +564,6 @@ function showHomeSection(section) {
   currentHomeSection_ = 'home';
   renderHomeGreeting();
   loadHomeData();
-  expenseLoadHomeWidget();
-  loadHomeYakultTile();
-  if (typeof workLoadHomeBlock === 'function') workLoadHomeBlock();
   if (typeof homeShown === 'function') homeShown();
   setNavActive('home');
   setPath_(SECTION_PATHS_.home);
@@ -3180,22 +3177,6 @@ function expenseK(n) {
   var whole = Math.floor(v), dec = Math.round((v - whole) * 10);
   return (neg ? '-' : '') + formatThousands(whole) + (dec ? ',' + dec : '');
 }
-function expenseLoadHomeWidget() {
-  var el = document.getElementById('home-expense-widget-value');
-  if (!el) return;
-  google.script.run
-    .withSuccessHandler(function (r) {
-      // "spent/allowed today" in thousands, no "đ": 30/100, 30,5/100, 20/-50.
-      // Red once today's spending is past what today allows.
-      var hasAllowance = r.allowance !== null && r.allowance !== undefined;
-      var spent = hasAllowance ? r.spent : r.total;
-      el.textContent = hasAllowance ? expenseK(spent) + '/' + expenseK(r.allowance) : expenseK(spent);
-      el.classList.toggle('over', hasAllowance && spent > r.allowance);
-    })
-    .withFailureHandler(function () { el.textContent = '—'; })
-    .getExpenseTodayTotal();
-}
-function expenseOpenFromHomeWidget() { requirePersonal(openExpense); }
 
 /* ---- static event wiring (called once, from DOMContentLoaded) ---- */
 function expenseWireEvents() {
@@ -3222,17 +3203,11 @@ function expenseWireEvents() {
   });
 
   document.getElementById('open-expense').onclick = function () { requirePersonal(openExpense); };
-  document.getElementById('home-expense-widget').onclick = expenseOpenFromHomeWidget;
-  document.getElementById('home-yakult-tile').onclick = openEating;
-  document.getElementById('home-avatar-btn').onclick = function () { requirePersonal(openProfileModal); };
   document.getElementById('profile-close').onclick = function () { document.getElementById('profile-modal').classList.remove('active'); };
   document.getElementById('profile-cancel').onclick = function () { document.getElementById('profile-modal').classList.remove('active'); };
   document.getElementById('profile-save').onclick = saveProfile;
   document.getElementById('profile-photo-input').onchange = function () { profilePickPhoto_(this.files && this.files[0]); };
   document.getElementById('profile-photo-remove').onclick = function () { profileDraftPhoto_ = ''; profileShowDraft_(); };
-  document.getElementById('home-todo-tile').onclick = function () {
-    document.getElementById('home-todo-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   document.getElementById('expense-income-add-link').onclick = function () { expenseOpenIncomeModal(null); };
   document.getElementById('expense-income-add-btn').onclick = function () { expenseOpenIncomeModal(null); };
@@ -3327,19 +3302,20 @@ var homeEditingRow = null;  // null = không có dòng nào đang sửa | 'new' 
 /* ---- Home header: greeting by time of day + 3 tiles (spent today, Yakult
    streak, to-dos left). The to-do tile is filled from renderHomeList(). ---- */
 function renderHomeGreeting() {
-  var h = new Date().getHours();
-  var hello = h < 5 ? 'Still up' : h < 11 ? 'Good morning' : h < 13 ? 'Hello' : h < 18 ? 'Good afternoon' : 'Good evening';
+  // the words are yours (⚙︎ → Home); the date in front of the small line is always today (yymmdd)
   var d = new Date();
   var yymmdd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-  var name = profileGet_().name;
-  document.getElementById('home-greeting-title').textContent = hello + (name ? ', ' + name : '') + ' ✿';
-  document.getElementById('home-greeting-sub').textContent = yymmdd + ' · My deadline isn\'t done, but I\'m sure done';
+  var p = profileGet_();
+  document.getElementById('home-greeting-title').textContent = p.greeting || PROFILE_DEFAULTS_.greeting;
+  document.getElementById('home-greeting-sub').textContent = yymmdd + ' · ' + (p.sub || PROFILE_DEFAULTS_.sub);
+  var tag = document.getElementById('nm-tag-text'); if (tag) tag.textContent = p.tagline || PROFILE_DEFAULTS_.tagline;
   renderProfileAvatar_();
   profileLoad_();
 }
+var PROFILE_DEFAULTS_ = { greeting: 'Hello namuwu', sub: 'My deadline isn\'t done, but I\'m sure done', tagline: 'have a good day' };
 
-/* ---- Profile: photo + name, chosen from the popup that opens when the avatar
-   is tapped (Personal password first). Saved on the server, so every device
+/* ---- Home words + photo: greeting, the small line under it, the tagline and the photo,
+   edited from ⚙︎ → Home (after login). Saved on the server, so every device
    shows the same; this device keeps a copy for a fast first paint. The photo is
    cropped to a square and shrunk to 256px. No photo → the tomato. ---- */
 var profileLoaded_ = false;
@@ -3348,9 +3324,9 @@ function profileLoad_() {
   profileLoaded_ = true;
   google.script.run
     .withSuccessHandler(function (p) {
-      if (p && p.set) { profileCache_(p.name, p.photo); renderHomeGreeting(); }
+      if (p && p.set) { profileCache_(p); renderHomeGreeting(); }
       // never saved on the server yet but set on this device → upload it once unlocked
-      else if (p && !p.set && (profileGet_().name || profileGet_().photo)) profileNeedsUpload_ = true;
+      else if (p && !p.set && (profileGet_().greeting || profileGet_().photo)) profileNeedsUpload_ = true;
     })
     .withFailureHandler(function () { profileLoaded_ = false; })
     .getHomeProfile();
@@ -3361,18 +3337,19 @@ function profileUploadIfNeeded_() {
   profileNeedsUpload_ = false;
   var p = profileGet_();
   google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () { profileNeedsUpload_ = true; })
-    .saveHomeProfile(p.name, p.photo);
+    .saveHomeProfile(p.greeting, p.photo, { greeting: p.greeting, sub: p.sub, tagline: p.tagline });
 }
-function profileCache_(name, photo) {
+function profileCache_(p) {
   try {
-    localStorage.setItem('henlo_profile_name', name || '');
-    if (photo) localStorage.setItem('henlo_profile_photo', photo); else localStorage.removeItem('henlo_profile_photo');
+    localStorage.setItem('henlo_profile_text', JSON.stringify({ greeting: p.greeting || '', sub: p.sub || '', tagline: p.tagline || '' }));
+    if (p.photo) localStorage.setItem('henlo_profile_photo', p.photo); else localStorage.removeItem('henlo_profile_photo');
   } catch (e) {}
 }
 function profileGet_() {
-  var p = { name: '', photo: '' };
+  var p = { greeting: '', sub: '', tagline: '', photo: '' };
   try {
-    p.name = localStorage.getItem('henlo_profile_name') || '';
+    var t = JSON.parse(localStorage.getItem('henlo_profile_text') || '{}') || {};
+    p.greeting = t.greeting || ''; p.sub = t.sub || ''; p.tagline = t.tagline || '';
     p.photo = localStorage.getItem('henlo_profile_photo') || '';
   } catch (e) {}
   return p;
@@ -3383,7 +3360,6 @@ function renderProfileAvatar_() {
   img.hidden = !p.photo;
   if (p.photo) img.src = p.photo; else img.removeAttribute('src');
   document.getElementById('home-avatar-default').hidden = !!p.photo;
-  document.title = 'Henlo' + (p.name ? ' ' + p.name : '');
 }
 var profileDraftPhoto_ = '';
 function profileShowDraft_() {
@@ -3396,7 +3372,9 @@ function profileShowDraft_() {
 function openProfileModal() {
   var p = profileGet_();
   profileDraftPhoto_ = p.photo;
-  document.getElementById('profile-name-input').value = p.name;
+  document.getElementById('profile-greeting-input').value = p.greeting || PROFILE_DEFAULTS_.greeting;
+  document.getElementById('profile-sub-input').value = p.sub || PROFILE_DEFAULTS_.sub;
+  document.getElementById('profile-tagline-input').value = p.tagline || PROFILE_DEFAULTS_.tagline;
   document.getElementById('profile-photo-input').value = '';
   profileShowDraft_();
   document.getElementById('profile-modal').classList.add('active');
@@ -3420,24 +3398,25 @@ function profilePickPhoto_(file) {
   reader.readAsDataURL(file);
 }
 function saveProfile() {
-  var name = document.getElementById('profile-name-input').value.trim();
+  var text = { greeting: document.getElementById('profile-greeting-input').value.trim(), sub: document.getElementById('profile-sub-input').value.trim(), tagline: document.getElementById('profile-tagline-input').value.trim() };
   var photo = profileDraftPhoto_;
   showLoading();
   google.script.run
     .withSuccessHandler(function (p) {
       hideLoading();
       profileNeedsUpload_ = false;
-      profileCache_(p.name, p.photo);
+      profileCache_(p);
       document.getElementById('profile-modal').classList.remove('active');
       renderHomeGreeting();
       var av = document.getElementById('home-avatar-btn');
+      document.getElementById('village-settings-modal').classList.remove('active');
       animIn(av, 'anim-pop');
       var r = av.getBoundingClientRect();
       confetti(r.left + r.width / 2, r.top + r.height / 2, 24);
       toast('Saved!');
     })
     .withFailureHandler(function (err) { hideLoading(); toast('Error: ' + err.message); })
-    .saveHomeProfile(name, photo);
+    .saveHomeProfile(text.greeting, photo, text);
 }
 
 // Days in a row with a Yakult, counting back from today (today not ticked yet
@@ -3451,26 +3430,6 @@ function yakultStreak_(list) {
   var n = 0;
   while (day >= 1 && isYes(day)) { n++; day--; }
   return n;
-}
-function loadHomeYakultTile() {
-  var el = document.getElementById('home-yakult-streak');
-  google.script.run
-    .withSuccessHandler(function (list) {
-      var n = yakultStreak_(list);
-      el.textContent = n + (n === 1 ? ' day' : ' days') + (n >= 3 ? ' 🔥' : '');
-    })
-    .withFailureHandler(function () { el.textContent = '—'; })
-    .getEatingData();
-}
-function renderHomeTodoTile_() {
-  var left = homeData.filter(function (t) { return !t.checked && t.row !== null; });
-  var today = expenseTodayStr();
-  var overdue = left.filter(function (t) { return t.deadline && t.deadline < today; }).length;
-  var dueToday = left.filter(function (t) { return t.deadline === today; }).length;
-  document.getElementById('home-todo-count').textContent = left.length ? String(left.length) : 'All done';
-  document.getElementById('home-todo-sub').textContent =
-    overdue ? overdue + ' overdue' : dueToday ? dueToday + ' due today' : left.length ? (left.length === 1 ? 'thing left' : 'things left') : '✓ nothing left';
-  document.getElementById('home-todo-tile').classList.toggle('alert', overdue > 0);
 }
 
 function loadHomeData() {
@@ -3529,7 +3488,7 @@ function homeToggleCheck(item, el) {
   var next = !item.checked;
   item.checked = next;
   if (el) homeSetRowChecked_(el, next); else renderHomeList();
-  renderHomeTodoTile_();
+  
   if (next) {
     var allDone = homeData.every(function (t) { return t.checked || t.row === null; });
     var box = el && el.querySelector('.todo-check');
@@ -3550,13 +3509,13 @@ function homeToggleCheck(item, el) {
         return h && h.row === t.row && h.checked === t.checked && h.todolist === t.todolist && h.deadline === t.deadline;
       });
       if (!same) { homeData = list; renderHomeList(); }
-      renderHomeTodoTile_();
+      
     })
     .withFailureHandler(function (err) {
       homeTogglesPending_--;
       item.checked = !next;
       if (el) homeSetRowChecked_(el, !next); else renderHomeList();
-      renderHomeTodoTile_();
+      
       toast('Error: ' + err.message);
     })
     .toggleHomeCheck(item.row, next);
@@ -3611,10 +3570,9 @@ function renderHomeList() {
   var container = document.getElementById('home-todo-list');
   if (!container) return;
   container.innerHTML = '';
-  renderHomeTodoTile_();
+  
 
   // Empty list → the cat in the middle; otherwise a little tomato next to the title.
-  document.getElementById('home-todo-jelly').style.display = homeData.length === 0 ? 'none' : '';
   if (homeData.length === 0) {
     container.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>Chưa có việc nào cả, thêm mới thôi!</div>';
     return;

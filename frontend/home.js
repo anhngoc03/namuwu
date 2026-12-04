@@ -1,8 +1,8 @@
 /**
  * home.js — the Namuwu front page (replaces the old 3D village).
- * Fabric band + "Namuwu", the tagline whose ✮ logs in / out, a row of little round buttons
- * (♡ link, clock, what's left to spend today, light/dark, ⚙︎ settings), the old Home blocks,
- * "Due soon" and the Personal cards once logged in, then Tools / Shop / Games for everyone.
+ * Fabric band + "Namuwu", the tagline whose ✮ logs in / out, a row of round buttons
+ * (♡ link, what's left to spend today, light/dark, ⚙︎ settings), the greeting and the to-do list,
+ * the Personal cards once logged in, then Tools / Shop / Games for everyone.
  */
 (function () {
   'use strict';
@@ -10,57 +10,17 @@
   function unlocked() { return typeof personalUnlocked !== 'undefined' && personalUnlocked; }
   function $(id) { return document.getElementById(id); }
 
-  /* ---------------- clock + date ---------------- */
-  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function two(n) { return (n < 10 ? '0' : '') + n; }
-  function tickClock() {
-    var el = $('nm-clock'); if (!el) return;
-    var d = new Date();
-    el.innerHTML = '<b>' + two(d.getHours()) + ':' + two(d.getMinutes()) + '</b><span>' +
-      DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + '</span>';
-  }
-  setInterval(function () { if (onHome()) tickClock(); }, 5000);
-
   /* ---------------- what's left to spend today (anyone sees it) ---------------- */
   function loadLeft() {
     var el = $('nm-left'); if (!el) return;
     call('getExpenseTodayTotal').then(function (r) {
       if (!r || r.perDay == null) { el.hidden = true; return; }
-      var left = r.perDay - (r.spent || 0), k = Math.round(left / 1000);
-      el.querySelector('b').textContent = (Math.abs(left) >= 1e6 ? (Math.round(left / 1e5) / 10).toString().replace('.', ',') + 'M' : k + 'k');
+      var left = Math.round(r.perDay - (r.spent || 0));
+      el.querySelector('b').textContent = (left < 0 ? '-' : '') + Math.abs(left).toLocaleString('vi-VN') + 'đ';
       el.classList.toggle('over', left < 0); el.hidden = false;
     }).catch(function () { el.hidden = true; });
   }
   setInterval(function () { if (onHome()) loadLeft(); }, 120000);
-
-  /* ---------------- Due soon (Work), after login ---------------- */
-  function addDays(d, n) {
-    var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n);
-    return t.toISOString().slice(0, 10);
-  }
-  function renderDue(list) {
-    var box = $('nm-due'); if (!box) return;
-    box.hidden = !unlocked();
-    if (!unlocked()) return;
-    $('nm-due-list').innerHTML = list.length ? list.map(function (t) {
-      var late = t.eff < t.today;
-      return '<div class="home-work-row prio-' + t.priority + '"><span>' + icdEscape(t.title) + '</span>' +
-        '<span class="work-due' + (late ? ' over' : '') + '">' + (late ? 'late · ' : '') + workFmtDue(t.eff) + '</span></div>';
-    }).join('') : '<p class="nm-due-empty">Nothing due today or tomorrow ✿</p>';
-  }
-  function loadUrgent() {
-    if (!unlocked() || typeof workEffDue_ !== 'function') { renderDue([]); return; }
-    call('getWorkData').then(function (d) {
-      if (!d || !d.tasks) { renderDue([]); return; }
-      var soon = addDays(d.today, 1);
-      renderDue(d.tasks.filter(function (t) { return t.status !== 'done'; })
-        .map(function (t) { return { title: t.title, priority: t.priority, eff: workEffDue_(t), today: d.today }; })
-        .filter(function (t) { return t.eff && t.eff <= soon; })
-        .sort(function (a, b) { return a.eff < b.eff ? -1 : a.eff > b.eff ? 1 : 0; }));
-    }).catch(function () { renderDue([]); });
-  }
-  setInterval(function () { if (onHome() && unlocked() && !document.hidden) loadUrgent(); }, 5 * 60 * 1000);
 
   /* ---------------- ⚙ settings: reminders + this device's notifications ---------------- */
   function call(name) {                       // google.script.run as a Promise
@@ -246,9 +206,7 @@
     document.body.classList.toggle('nm-in', on);
     document.querySelectorAll('.nm-only-in').forEach(function (el) { el.hidden = !on; });
     if (!on) $('village-settings-modal').classList.remove('active');
-    tickClock();
     loadLeft();
-    if (on) loadUrgent(); else renderDue([]);
   }
   window.homeRefresh = homeRefresh;
   window.homeShown = function () { shopForLove = false; homeRefresh(); };
@@ -258,7 +216,7 @@
     $('nm-star').onclick = function (e) { e.preventDefault(); star(); };
     $('nm-logout-no').onclick = function () { $('nm-logout-modal').classList.remove('active'); };
     $('nm-logout-yes').onclick = function () { $('nm-logout-modal').classList.remove('active'); lockPersonal('Logged out ✿'); homeRefresh(); };
-    $('nm-due-work').onclick = function () { requirePersonal(openWork); };
+    $('set-home').onclick = function () { requirePersonal(openProfileModal); };
     $('nm-back').onclick = function () {
       // shopping for dinner from Love: back to Love, with the table set
       if (shopForLove && $('store-view').style.display === 'block') { shopForLove = false; openLove(); return; }

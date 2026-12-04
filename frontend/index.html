@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Namuwu</title>
+  <title>Namuwu ✿</title>
   <link rel="icon" type="image/png" href="/images/favicon.png">
   <link rel="apple-touch-icon" href="/images/icon-192.png">
   <!-- name + icon when the site is installed as an app (Chrome "Install", Add to Home Screen) -->
@@ -12,11 +12,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=48">
-  <link rel="stylesheet" href="/cute.css?v=48">
+  <link rel="stylesheet" href="/style.css?v=49">
+  <link rel="stylesheet" href="/cute.css?v=49">
   <script src="/theme.js"></script>
 </head>
 <body>
+  <!-- the starry background: drifts slowly, seen through a soft veil (cute.css) -->
+  <div class="nm-bg" aria-hidden="true"><div class="nm-bg-drift"></div></div>
 
 
   <!-- ===== Expense's own mobile tab bar — a direct child of <body> (fixed-position only
@@ -117,7 +119,7 @@
 
       <div id="menu-view" class="app-view">
         <section class="nm-intro">
-          <p class="nm-tagline">。°˖ have a good day<a class="nm-star" id="nm-star" href="#" role="button" aria-label="Log in">✮</a>⋆˙</p>
+          <p class="nm-tagline">。°˖ <span id="nm-tag-text">have a good day</span><a class="nm-star" id="nm-star" href="#" role="button" aria-label="Log in">✮</a>⋆˙</p>
           <div class="nm-row">
             <!-- a pixel heart: opens the little page made for them -->
             <a class="nm-pill nm-round nm-heart" href="https://claude.ai/artifact/Tmj9xtqiFbZqu7VzyALZDn" target="_blank" rel="noopener" aria-label="♡">
@@ -127,7 +129,6 @@
                 <path fill="#ffb3c7" d="M1 1h1v2H1zM2 1h1v1H2z"/>
               </svg>
             </a>
-            <div class="nm-pill nm-clock" id="nm-clock"></div>
             <!-- what's left to spend today (anyone sees it) -->
             <div class="nm-pill nm-left" id="nm-left" hidden title="Left to spend today"><small>today</small><b></b></div>
             <button type="button" class="nm-pill nm-round theme-switch nm-theme" id="nm-theme" aria-label="Light / dark mode"><span class="ts-sun">☼</span><span class="ts-moon">☾</span></button>
@@ -137,45 +138,20 @@
 
         <section class="home-section">
           <div class="home-greeting">
-            <button type="button" class="home-greeting-avatar" id="home-avatar-btn" aria-label="Change photo and name">
+            <div class="home-greeting-avatar" id="home-avatar-btn">
               <img id="home-avatar-img" class="home-greeting-img" alt="" hidden>
               <span class="home-greeting-img tomato-avatar" id="home-avatar-default"></span>
-              <span class="home-avatar-edit">✎</span>
-            </button>
+            </div>
             <div>
-              <h1 class="home-greeting-title" id="home-greeting-title">Hello ✿</h1>
+              <h1 class="home-greeting-title" id="home-greeting-title">Hello namuwu</h1>
               <p class="home-greeting-sub" id="home-greeting-sub">My deadline isn't done, but I'm sure done ✿</p>
             </div>
           </div>
-
-          <div class="home-tiles">
-            <button type="button" class="home-tile home-tile-expense" id="home-expense-widget">
-              <span class="home-tile-label">Spent today</span>
-              <span class="home-tile-value money" id="home-expense-widget-value">—</span>
-              <span class="home-tile-link">Expenses →</span>
-            </button>
-            <button type="button" class="home-tile home-tile-yakult" id="home-yakult-tile">
-              <span class="home-tile-label">Yakult streak</span>
-              <span class="home-tile-value" id="home-yakult-streak">—</span>
-              <span class="home-tile-link">Yakult →</span>
-            </button>
-            <button type="button" class="home-tile home-tile-todo" id="home-todo-tile">
-              <span class="home-tile-label">To-do</span>
-              <span class="home-tile-value" id="home-todo-count">—</span>
-              <span class="home-tile-link" id="home-todo-sub">left</span>
-            </button>
-          </div>
-
-          <button type="button" class="home-work" id="home-work" style="display:none;">
-            <div class="home-work-head"><span class="home-work-title">Work</span><span class="home-work-nums" id="home-work-nums"></span></div>
-            <div class="home-work-list" id="home-work-list"></div>
-          </button>
 
           <div class="home-todo-panel" id="home-todo-panel">
             <div class="home-todo-header">
               <div class="home-todo-titlewrap">
                 <h2 class="home-todo-title">TO DO LIST</h2>
-                <img src="/images/tomato.gif" alt="" class="tomato-mini" id="home-todo-jelly" draggable="false">
               </div>
               <div class="home-todo-toolbar">
                 <button id="home-add-btn" class="pill-btn">+ Add</button>
@@ -186,45 +162,40 @@
           </div>
         </section>
 
-        <section class="nm-due nm-only-in" id="nm-due" hidden>
-          <div class="nm-sec-head"><h2>Due soon</h2><button type="button" class="nm-link" id="nm-due-work">Work →</button></div>
-          <div class="nm-due-list" id="nm-due-list"></div>
-        </section>
-
         <section class="nm-sec nm-only-in" hidden>
           <div class="nm-sec-head"><h2>Personal</h2></div>
           <div class="nm-grid">
             <button type="button" id="open-work" class="nm-card">
               <i class="nm-ic" data-sticker="clip"></i>
-              <b>Work</b><small>Tasks, timers &amp; stats</small>
+              <b>Work</b>
             </button>
             <button type="button" id="open-expense" class="nm-card">
               <i class="nm-ic" data-sticker="coin"></i>
-              <b>Money</b><small>Spending, budgets, income</small>
+              <b>Money</b>
             </button>
             <button type="button" id="open-calendar" class="nm-card">
               <i class="nm-ic" data-sticker="moon"></i>
-              <b>Calendar</b><small>Notes and marked days</small>
+              <b>Calendar</b>
             </button>
             <button type="button" id="open-accounts" class="nm-card">
               <i class="nm-ic" data-sticker="key"></i>
-              <b>Account</b><small>Saved accounts</small>
+              <b>Account</b>
             </button>
             <button type="button" id="nm-open-health" class="nm-card">
               <i class="nm-ic" data-sticker="leaf"></i>
-              <b>Food &amp; Gym</b><small>Meals, water, workouts</small>
+              <b>Food &amp; Gym</b>
             </button>
             <button type="button" id="nm-open-notes" class="nm-card">
               <i class="nm-ic" data-sticker="pencil"></i>
-              <b>Notes</b><small>Little notes to keep</small>
+              <b>Notes</b>
             </button>
             <button type="button" id="nm-open-love" class="nm-card">
               <i class="nm-ic" data-sticker="heartR"></i>
-              <b>Love</b><small>Album, timeline, fund</small>
+              <b>Love</b>
             </button>
             <button type="button" id="nm-open-goals" class="nm-card">
               <i class="nm-ic" data-sticker="flag"></i>
-              <b>Goals</b><small>Goals and wishlist</small>
+              <b>Goals</b>
             </button>
           </div>
         </section>
@@ -234,27 +205,27 @@
           <div class="nm-grid">
             <button type="button" id="open-datediff" class="nm-card">
               <i class="nm-ic" data-sticker="star"></i>
-              <b>Day Counter</b><small>Days between two dates</small>
+              <b>Day Counter</b>
             </button>
             <button type="button" id="open-converter" class="nm-card">
               <i class="nm-ic" data-sticker="button"></i>
-              <b>PDF Converter</b><small>Images &amp; Office to PDF</small>
+              <b>PDF Converter</b>
             </button>
             <button type="button" id="open-qr" class="nm-card">
               <i class="nm-ic" data-sticker="buttonP"></i>
-              <b>QR Collection</b><small>Save and scan QR codes</small>
+              <b>QR Collection</b>
             </button>
             <button type="button" id="open-symbols" class="nm-card">
               <i class="nm-ic" data-sticker="sparkleY"></i>
-              <b>Symbols</b><small>Symbols and kaomoji</small>
+              <b>Symbols</b>
             </button>
             <button type="button" id="open-eating" class="nm-card">
               <i class="nm-ic" data-sticker="clover"></i>
-              <b>Yakult</b><small>Your daily Yakult</small>
+              <b>Yakult</b>
             </button>
             <button type="button" id="open-store" class="nm-card">
               <i class="nm-ic" data-sticker="apple"></i>
-              <b>Shop</b><small>The corner 7-Eleven</small>
+              <b>Shop</b>
             </button>
           </div>
         </section>
@@ -264,15 +235,15 @@
           <div class="nm-grid">
             <button type="button" id="open-memory" class="nm-card">
               <i class="nm-ic" data-sticker="heart"></i>
-              <b>Memory Match</b><small>Find the pairs</small>
+              <b>Memory Match</b>
             </button>
             <button type="button" id="open-minesweeper" class="nm-card">
               <i class="nm-ic" data-sticker="flower"></i>
-              <b>Minesweeper</b><small>Flag them all</small>
+              <b>Minesweeper</b>
             </button>
             <button type="button" id="open-mochi" class="nm-card">
               <i class="nm-ic" data-sticker="swirl"></i>
-              <b>Mochi Fly</b><small>A tiny flying game</small>
+              <b>Mochi Fly</b>
             </button>
           </div>
         </section>
@@ -357,9 +328,9 @@
             <span class="love-frame-in"><img id="love-frame-img" alt="" hidden><span class="love-frame-empty" id="love-frame-empty">Tap to put a photo here ♡</span></span>
           </button>
           <div class="love-tabs">
-            <button type="button" class="nm-card love-go" id="love-album-btn"><i class="nm-ic" data-sticker="heartR"></i><b>Album</b><small>Our memories, page by page</small></button>
-            <button type="button" class="nm-card love-go" id="love-tl-btn"><i class="nm-ic" data-sticker="flower"></i><b>Timeline</b><small>Year by year</small></button>
-            <button type="button" class="nm-card love-go" id="lf-btn"><i class="nm-ic" data-sticker="coin"></i><b>Fund</b><small>Our spending money</small></button>
+            <button type="button" class="nm-card love-go" id="love-album-btn"><i class="nm-ic" data-sticker="heartR"></i><b>Album</b></button>
+            <button type="button" class="nm-card love-go" id="love-tl-btn"><i class="nm-ic" data-sticker="flower"></i><b>Timeline</b></button>
+            <button type="button" class="nm-card love-go" id="lf-btn"><i class="nm-ic" data-sticker="coin"></i><b>Fund</b></button>
           </div>
           <div class="love-table">
             <div class="nm-sec-head"><h2>On our table</h2><button type="button" class="nm-link" id="love-shop-btn">Shop for dinner →</button></div>
@@ -963,7 +934,7 @@
   <div id="profile-modal" class="modal-overlay">
     <div class="modal-box profile-box">
       <div class="modal-header">
-        <h3>Your profile</h3>
+        <h3>Home</h3>
         <button id="profile-close" class="modal-close">✕</button>
       </div>
       <div class="profile-photo-row">
@@ -976,8 +947,12 @@
           <button type="button" class="profile-remove-link" id="profile-photo-remove">Remove photo</button>
         </div>
       </div>
-      <div class="expense-field-caption">Name</div>
-      <input type="text" id="profile-name-input" maxlength="24" placeholder="e.g. Namu" autocomplete="off">
+      <div class="expense-field-caption">Greeting</div>
+      <input type="text" id="profile-greeting-input" maxlength="40" placeholder="Hello namuwu" autocomplete="off">
+      <div class="expense-field-caption">Small line under it (today's date goes in front)</div>
+      <input type="text" id="profile-sub-input" maxlength="90" placeholder="My deadline isn't done, but I'm sure done" autocomplete="off">
+      <div class="expense-field-caption">Tagline</div>
+      <input type="text" id="profile-tagline-input" maxlength="40" placeholder="have a good day" autocomplete="off">
       <div class="modal-actions">
         <button class="pill-btn secondary" id="profile-cancel">Cancel</button>
         <button class="pill-btn" id="profile-save">Save</button>
@@ -1323,6 +1298,10 @@
       <div class="modal-header">
         <h3>Settings</h3>
         <button id="set-close" class="modal-close">✕</button>
+      </div>
+      <div class="set-section">
+        <div class="set-title">Home</div>
+        <div class="set-push"><span class="set-push-status">Photo, greeting and tagline</span><button type="button" class="pill-btn" id="set-home">Edit</button></div>
       </div>
       <div class="set-section">
         <div class="set-title">Notifications on this device</div>
@@ -1712,21 +1691,21 @@
   </div>
 
 
-  <script src="/qrcode.min.js?v=48"></script>
-  <script src="/gas-bridge.js?v=48"></script>
-  <script src="/converter.js?v=48"></script>
-  <script src="/deco.js?v=48"></script>
-  <script src="/app.js?v=48"></script>
-  <script src="/work.js?v=48"></script>
-  <script src="/posts.js?v=48"></script>
-  <script src="/calendar.js?v=48"></script>
-  <script src="/foodart.js?v=48"></script>
-  <script src="/love.js?v=48"></script>
-  <script src="/lovefund.js?v=48"></script>
-  <script src="/houses.js?v=48"></script>
-  <script src="/store.js?v=48"></script>
-  <script src="/yearbudget.js?v=48"></script>
-  <script src="/home.js?v=48"></script>
-  <script src="/enter-confirm.js?v=48"></script>
+  <script src="/qrcode.min.js?v=49"></script>
+  <script src="/gas-bridge.js?v=49"></script>
+  <script src="/converter.js?v=49"></script>
+  <script src="/deco.js?v=49"></script>
+  <script src="/app.js?v=49"></script>
+  <script src="/work.js?v=49"></script>
+  <script src="/posts.js?v=49"></script>
+  <script src="/calendar.js?v=49"></script>
+  <script src="/foodart.js?v=49"></script>
+  <script src="/love.js?v=49"></script>
+  <script src="/lovefund.js?v=49"></script>
+  <script src="/houses.js?v=49"></script>
+  <script src="/store.js?v=49"></script>
+  <script src="/yearbudget.js?v=49"></script>
+  <script src="/home.js?v=49"></script>
+  <script src="/enter-confirm.js?v=49"></script>
 </body>
 </html>

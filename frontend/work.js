@@ -586,46 +586,6 @@ function workSaveGroup() {
     .saveWorkGroup(workEditingGroupId, name, document.getElementById('work-group-posts').checked);
 }
 
-/* ---------- Home block ----------
-   Before the password: only numbers (overdue · doing · to do). After unlocking:
-   the same numbers + the 3 "Do first" tasks. Hidden when there's nothing open. */
-function workLoadHomeBlock() {
-  var el = document.getElementById('home-work');
-  if (!el) return;
-  var show = function (s, picks) {
-    if (!s || (!s.overdue && !s.doing && !s.todo)) { el.style.display = 'none'; return; }
-    var parts = [];
-    if (s.overdue) parts.push('<b class="over">' + s.overdue + ' overdue</b>');
-    if (s.doing) parts.push(s.doing + ' doing');
-    if (s.todo) parts.push(s.todo + ' to do');
-    document.getElementById('home-work-nums').innerHTML = parts.join(' · ');
-    document.getElementById('home-work-list').innerHTML = (picks || []).map(function (t) {
-      return '<div class="home-work-row prio-' + t.priority + '"><span>' + icdEscape(t.title) + '</span>' +
-        (t.due ? '<span class="work-due' + (workIsOverdue(t) ? ' over' : '') + '">' + workFmtDue(t.due) + '</span>' : '') + '</div>';
-    }).join('');
-    el.style.display = '';
-  };
-  if (personalUnlocked) {
-    google.script.run
-      .withSuccessHandler(function (d) {
-        workData = d; if (d.now) workClockSkew_ = Date.parse(d.now) - Date.now();
-        var today = d.today;
-        var open = d.tasks.filter(function (t) { return t.status === 'todo' || t.status === 'doing'; });
-        show({
-          overdue: open.filter(function (t) { var e = workEffDue_(t); return e && e < today; }).length,
-          doing: open.filter(function (t) { return t.status === 'doing'; }).length,
-          todo: open.filter(function (t) { return t.status === 'todo'; }).length
-        }, workDoFirst(d.tasks, 3));
-      })
-      .withFailureHandler(function () { el.style.display = 'none'; })
-      .getWorkData();
-  } else {
-    google.script.run
-      .withSuccessHandler(function (s) { show(s && s.ready ? s : null, null); })
-      .withFailureHandler(function () { el.style.display = 'none'; })
-      .getWorkHomeSummary();
-  }
-}
 
 /* ---------- wiring ---------- */
 document.addEventListener('DOMContentLoaded', function () {
@@ -687,5 +647,4 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('work-group-cancel').onclick = function () { document.getElementById('work-group-modal').classList.remove('active'); };
   document.getElementById('work-group-save').onclick = workSaveGroup;
 
-  document.getElementById('home-work').onclick = function () { requirePersonal(openWork); };
 });
