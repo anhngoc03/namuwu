@@ -118,7 +118,7 @@
   /* ---------------- the cat: a little tuxedo cat (frames cut from the sheet in tools/shopart/tuxcat.png) ---------------- */
   // modes: sleep · walk · sit · jump (now and then) · chase (follows the food you drag) · eat · happy
   // cat.x = where her head is on the floor (stall pixels); HEAD = the head's column in each frame; the art faces left
-  var HEAD = { cat_sit: 12, cat_sit34: 11, cat_walkA: 10, cat_walkB: 10, cat_sleep: 12, cat_happy: 12, cat_chewO: 12, cat_chewC: 12 };
+  var HEAD = { cat_sit: 12, cat_sit34: 11, cat_walk0: 10, cat_walk1: 10, cat_walk2: 10, cat_walk3: 10, cat_sleep: 12, cat_sleepB: 12, cat_happy: 12, cat_chewO: 12, cat_chewC: 12 };
   var X0 = 20, X1 = 92;   // floor limits for her head
   var cat = { mode: 'sleep', x: 70, dir: -1, target: 70, until: 0, step: 0, frame: 'cat_sleep', jy: 0 }, catT = null;
   function cu() { var dpr = window.devicePixelRatio || 1; return Math.max(1, Math.round(U * 0.72 * dpr)) / dpr; }   // her pixel size: a bit finer than the stall's
@@ -132,6 +132,8 @@
     box.style.setProperty('--hx', hx + 'px');
     box.style.setProperty('--cu', c + 'px');   // where the Zz and the heart float
     box.style.setProperty('--ch', a.h + 'px');
+    var dpr = window.devicePixelRatio || 1, hu = Math.max(1, Math.round(c * .5 * dpr)) / dpr, ha = art('heart', hu), hi = box.querySelector('.shop-heart');
+    if (ha && hi && hi.dataset.u !== String(hu)) { hi.src = ha.url; hi.style.width = ha.w + 'px'; hi.style.height = ha.h + 'px'; hi.dataset.u = hu; }
     box.classList.toggle('flip', cat.dir > 0);
     box.classList.toggle('sleep', cat.mode === 'sleep');
   }
@@ -143,14 +145,14 @@
     if (!visible()) { clearInterval(catT); catT = null; return; }
     var now = Date.now(); cat.step++;
     if (cat.mode === 'sleep') {
-      cat.frame = 'cat_sleep';
+      cat.frame = (Math.floor(cat.step / 14) % 2) ? 'cat_sleepB' : 'cat_sleep';   // slow breaths
       if (now > cat.until) catMode('walk', 6000 + Math.random() * 5000);
     } else if (cat.mode === 'sit') {
       cat.frame = cat.step < 40 ? 'cat_sit34' : 'cat_sit';
       if (now > cat.until) catMode('walk', 4000 + Math.random() * 4000);
     } else if (cat.mode === 'walk' || cat.mode === 'chase') {
       var speed = cat.mode === 'chase' ? 1.4 : .5, d = cat.target - cat.x;
-      if (Math.abs(d) > speed) { cat.dir = d > 0 ? 1 : -1; cat.x += cat.dir * speed; cat.frame = (Math.floor(cat.step / 3) % 2) ? 'cat_walkB' : 'cat_walkA'; }
+      if (Math.abs(d) > speed) { cat.dir = d > 0 ? 1 : -1; cat.x += cat.dir * speed; cat.frame = 'cat_walk' + (Math.floor(cat.step / (cat.mode === 'chase' ? 1 : 2)) % 4); }
       else { cat.frame = cat.mode === 'chase' ? 'cat_sit' : 'cat_sit34'; if (cat.mode === 'walk' && Math.random() < .06) cat.target = X0 + Math.random() * (X1 - X0); }
       if (cat.mode === 'walk') {
         var room = cat.dir > 0 ? X1 - cat.x : cat.x - X0;
@@ -160,9 +162,9 @@
     } else if (cat.mode === 'jump') {
       // a little hop: up in an arc and 16 pixels further on
       var t = Math.min(1, cat.step / 10);
-      cat.frame = 'cat_walkB';
+      cat.frame = 'cat_walk0';
       cat.x = cat.jx + 16 * t * cat.dir; cat.jy = Math.sin(Math.PI * t) * 12;
-      if (t >= 1) { cat.jy = 0; cat.target = cat.x; cat.frame = 'cat_walkA'; cat.mode = 'walk'; cat.step = 0; }
+      if (t >= 1) { cat.jy = 0; cat.target = cat.x; cat.frame = 'cat_walk1'; cat.mode = 'walk'; cat.step = 0; }
     } else if (cat.mode === 'eat') {
       cat.frame = (Math.floor(cat.step / 2) % 2) ? 'cat_chewC' : 'cat_chewO';   // 4 chews
       if (cat.step >= 16) { catMode('happy', 1700); $('shop-cat').classList.remove('happy'); void $('shop-cat').offsetWidth; $('shop-cat').classList.add('happy'); }

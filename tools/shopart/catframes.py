@@ -46,12 +46,39 @@ _HAPPY = _EYES + [(5, 17, 'k'), (6, 16, 'k'), (7, 16, 'k'), (8, 17, 'k'), (16, 1
 _happy = _ed(_sit, _HAPPY)
 _chewO = _ed(_sit, _HAPPY + [(11, 21, 'k'), (12, 21, 'r'), (13, 21, 'k'), (12, 22, 'k')])
 _chewC = _ed(_sit, _HAPPY + [(11, 21, 'k'), (13, 21, 'k')])
-# a second walking frame: the body bobs up a pixel over the legs
-_walk2 = _stand[1:29] + [_stand[28]] + _stand[29:]
+# walking: the standing body with new legs that really step (4 frames, diagonal pairs swing together)
+_BODY = [r for r in _stand[:30]] + ['.' * len(_stand[0])] * 8
+def _leg(g, x, top, length, fur, paw):
+    for y in range(top, top + length):
+        g[y][x] = 'k'; g[y][x + 3] = 'k'
+        g[y][x + 1] = g[y][x + 2] = (paw if y >= top + length - 2 else fur)
+    for i in range(4): g[top + length][x + i] = 'k'
+def _walk(a, b, lift_a, lift_b, bob):
+    rows = (_BODY[1:30] + [_BODY[29]] if bob else _BODY[:30])
+    g = [list(r) for r in rows] + [list('.' * len(rows[0])) for _ in range(8)]
+    # body underside: an outline under the belly between the legs
+    for x in range(len(g[0])):
+        if g[29][x] not in '.k': g[30][x] = 'k'
+    # far legs first (a shade darker), then the near ones on top
+    _leg(g, 12 + b, 30, 6 - lift_b, 'g', 'g')     # far front leg
+    _leg(g, 21 + a, 30, 6 - lift_a, 'B', 'g')     # far back leg
+    _leg(g, 8 + a, 30, 6 - lift_a, 'w', 'w')      # near front leg (white)
+    _leg(g, 24 + b, 30, 6 - lift_b, 'b', 'w')     # near back leg, white sock
+    return [''.join(r) for r in g]
+_WALK = [_walk(-2, 1, 0, 0, False), _walk(0, 0, 1, 0, True), _walk(1, -2, 0, 0, False), _walk(0, 0, 0, 1, True)]
+# breathing while asleep: the top of her rises a pixel and settles again
+def _breathe(rows, upto):
+    g = [list(r) for r in rows]
+    for x in range(len(g[0])):
+        col = [g[y][x] for y in range(len(g))]
+        for y in range(upto):
+            g[y][x] = col[y + 1]
+    return [''.join(r) for r in g]
+_sleepB = _breathe(_sleep, 14)
 def _frame(rows):
     used = sorted(set(''.join(rows)) - {'.'})
     return {'w': len(rows[0]), 'h': len(rows), 'pal': {c: _HEX[c] for c in used}, 'rows': rows,
             }
-for _k, _r in {'sit': _sit, 'sit34': _sit34, 'walkA': _stand, 'walkB': _walk2, 'sleep': _sleep,
+for _k, _r in {'sit': _sit, 'sit34': _sit34, 'walk0': _WALK[0], 'walk1': _WALK[1], 'walk2': _WALK[2], 'walk3': _WALK[3], 'sleep': _sleep, 'sleepB': _sleepB,
                'happy': _happy, 'chewO': _chewO, 'chewC': _chewC}.items():
     OUT['cat_' + _k] = _frame(_r)
