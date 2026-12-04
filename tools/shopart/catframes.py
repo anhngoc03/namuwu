@@ -53,20 +53,32 @@ for _i in range(3, 11): _F['jump%d' % _i] = _N[_i]
 _F['happy'] = _head(_N[11], 25, 12, _face('happy'))
 _F['chewO'] = _head(_N[11], 25, 12, _face('happy', 'open'))
 _F['chewC'] = _head(_N[11], 25, 12, _face('happy'))
-# sleeping: curled up on her side, head on her paws, tail around the front (drawn new, same colours)
+# sleeping: curled up like a loaf, head tucked on the right (traced from the curled-cat reference, in her greys)
+_SLEEP = ['...........ssbbbbssbb.................',
+          '........bbbbsbbbbsbbbbbb..............',
+          '......sbbbbbsbbbbsbbbbbbbb............',
+          '.....bbsbbbbsbbbbsbbbbbbbbbb..........',
+          '....bbbbsbbbbsbbsbbbbbblblllb.........',
+          '...sbbbbbsbbbbbbbbbbbblwlwwlllb.......',
+          '..bbssbbbbbbbbbbbbbbblwwwwllbbbs......',
+          '..bbbbsbbbbbbbbblbbblwwwwwlbppbbs.....',
+          '.bsbbbbbbbbbbblwwlblwwwwwlbbpppbb.....',
+          '.bbssbbbbbbbllwwwllwwwwwwlbbwwlbbbb...',
+          'sbbbbbbbbbbbwwwwwwwwwwwwwbbbbbbbbsbbb.',
+          'sbbbbbbbbbbbbwwwwwwwwwwwwlbbbbbbbbsppb',
+          'sbbbbbbbbbbbbwwwwwwwwwmmwwlbbbblbbwm..',
+          'bbbbbbbbbbbblwwwwwwwwwwwmmwkbbklbbb...',
+          'sbbbbbbbbbllwwwwwmwwwwwwwmwwkklpbbs...',
+          '.bbbbbllllwwwwm......mmmmmpwlwmmbs....',
+          '..bbbbbbbmmmmb.bbbbb........ppmms.....',
+          '...sbbbbbbbbbbbbbllb..................',
+          '......ssssssbsssbb....................']
+_SP = {"b": "#898c93", "s": "#767980", "d": "#5d6067", "w": "#e4e4e8", "l": "#c8c8cd", "m": "#a9acb3", "p": "#f2a0b4", "k": "#13151b"}
 _g = G(40, 26)
-_g.ell(17, 19, 14, 6.5, '#898c93'); _g.ell(30, 19.5, 6, 5, '#898c93')
-for _x, _y in [(26, 15), (27, 15), (26, 14), (26, 13), (27, 14), (33, 15), (34, 15), (34, 14), (34, 13), (33, 14)]: _g.set(_x, _y, '#898c93')
-_g.ell(22, 21.5, 7, 2.6, '#a9acb3')
-for _x in range(6, 27): _g.set(_x, 24, '#898c93'); _g.set(_x, 25 if _x < 24 else 24, '#898c93')
-_g.shade(.18, .25)
-for _x, _y in [(11, 14), (12, 14), (16, 13), (17, 13), (21, 13), (22, 14), (9, 17), (10, 16)]: _g.set(_x, _y, '#45464d')
+for _j, _r in enumerate(_SLEEP):
+    for _i, _c in enumerate(_r):
+        if _c != '.': _g.set(1 + _i, 25 - len(_SLEEP) + _j, _SP[_c])
 _g.outline('#13151b')
-for _y in range(16, 24):   # a line where her head lies on her body
-    _x = int(30 - 6 * math.sqrt(max(0, 1 - ((_y + .5 - 19.5) / 5) ** 2)))
-    _g.set(_x, _y, '#45464d')
-for _x, _y in [(27, 19), (28, 20), (29, 19), (31, 19), (32, 20), (33, 19)]: _g.set(_x, _y, '#13151b')
-_g.set(30, 21, '#f2a0b4'); _g.set(26, 21, '#f2a0b4'); _g.set(34, 21, '#f2a0b4'); _g.set(26, 14, '#f2a0b4'); _g.set(34, 14, '#f2a0b4'); _g.set(27, 15, '#f2a0b4'); _g.set(33, 15, '#f2a0b4')
 _sleep = _g.out()
 _PAL['l'] = '#a9acb3'
 for _k, _rows in _F.items():

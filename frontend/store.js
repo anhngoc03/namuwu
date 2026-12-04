@@ -118,7 +118,7 @@
   /* ---------------- the cat (frames from the old cat.gif, plus a few new poses) ---------------- */
   // modes: sleep · walk · sit · jump (now and then) · chase (follows the food you drag) · eat · happy
   // cat.x = where her head is on the floor (art pixels); every frame is a 40×26 stage, ANCHOR = the head's column in it
-  var ANCHOR = { cat_sleep: 30, cat_front: 31, cat_happy: 31, cat_chewO: 31, cat_chewC: 31, cat_jump10: 33 };
+  var ANCHOR = { cat_sleep: 31, cat_front: 31, cat_happy: 31, cat_chewO: 31, cat_chewC: 31, cat_jump10: 33 };
   var JUMP = ['cat_crouchA', 'cat_crouchA', 'cat_crouchA', 'cat_jump3', 'cat_jump4', 'cat_jump5', 'cat_jump6', 'cat_jump7', 'cat_jump8', 'cat_jump9', 'cat_jump10', 'cat_jump10'];
   var CS = 1.5;           // the cat is drawn 1.5× the stall's pixel size
   var X0 = 22, X1 = 92;   // floor limits for her head
