@@ -201,7 +201,7 @@ button.nm-pill:active, a.nm-pill:active{ transform:translateY(3px); box-shadow:0
 .nm-card:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--edge); }
 .nm-card b{ font-size:15px; font-weight:800; line-height:1.25; }
 .nm-card small{ font-size:12px; font-weight:600; opacity:.7; line-height:1.3; }
-.nm-ic{ display:block; margin:0 auto 8px; background-repeat:no-repeat; background-size:100% 100%; image-rendering:pixelated; flex:none; }
+.nm-ic{ display:block; margin:0 auto 8px; background-repeat:no-repeat; background-size:100% 100%; flex:none; }
 
 .nm-due{ background:var(--surface); border:2px solid var(--edge); border-radius:20px; box-shadow:0 4px 0 var(--edge); padding:16px 18px; }
 .nm-due .nm-sec-head{ margin:0 0 8px; }
@@ -290,3 +290,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible{ outline:3px s
 .store-cashier{ width:min(200px, 52vw); }
 .love-frame img[hidden], .love-frame-empty[hidden]{ display:none; }
 .expense-mobile-tabbar{ background:var(--surface); border-top:2px solid var(--edge); box-shadow:0 -2px 0 rgba(73,56,50,.08); }
+/* real-looking stickers on the band (deco.js) and on the cards */
+.nm-stickers{ position:absolute; inset:0; }
+.nm-stickers img{ position:absolute; display:block; user-select:none; -webkit-user-drag:none; }
+.nm-ic{ width:44px; height:44px; image-rendering:auto; background-size:contain; background-position:center; }
+.love-tabs .nm-ic{ width:40px; height:40px; }

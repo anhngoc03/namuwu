@@ -1,43 +1,72 @@
 /**
  * deco.js — the fabric band at the top of every page (plaid / gingham, a pinked edge with stitches)
- * and the pixel-art stickers stuck on it. Everything is drawn on a small grid of "fabric pixels"
- * (3 CSS px each) and scaled up by a whole number of device pixels, so every pixel stays sharp.
+ * and a few stickers stuck on it (drawn in SVG, like real die-cut stickers). Everything is drawn on a small grid of "fabric pixels"
+ * (3 CSS px each) and scaled up by a whole number of device pixels, so the weave stays sharp.
  * Each page has its own fabric and sticker set (NamuDeco.page(key)).
  */
 (function () {
   'use strict';
 
-  /* ---------- pixel stickers: rows of letters, '.' = empty ---------- */
-  var PAL = {
-    o: '#5b3a2e', w: '#ffffff', h: '#ffffff',
-    r: '#ec5866', R: '#b93a48', p: '#f8a5bb', P: '#e87897',
-    y: '#f8cf4a', Y: '#dca12a', g: '#72c15e', G: '#3f8c3c',
-    b: '#9a6644', B: '#6e452d', m: '#9aaec2', M: '#6d8299',
-    s: '#f07aa3', l: '#b99cf0', L: '#8f6fd6', c: '#86bdf2', C: '#4f8fd6',
-    n: '#f6a052', N: '#d77a2a', k: '#4a3028', e: '#fbe3c4'
+  /* ---------- stickers: small drawings (SVG, 64×64), cut out with a white edge and a soft shadow ---------- */
+  var G = {   // gradients used by the drawings: id → [top colour, bottom colour]
+    pk: ['#ffd0de', '#f27a9e'], rd: ['#ff9a9a', '#d92c45'], yl: ['#ffeb8f', '#f4ad16'], gr: ['#a6e68a', '#3f9a3a'],
+    bl: ['#bfe0ff', '#4f8fd6'], lv: ['#e3d4ff', '#9873e0'], gd: ['#fff0a0', '#e3a11b'], or: ['#ffd29a', '#f07d22'],
+    mt: ['#f4f7fb', '#9aaec2'], br: ['#c79270', '#7a4a2e'], wh: ['#ffffff', '#dfeaff']
   };
-  var SPR = {
-    heart: ['.oo...oo.', 'ohpo.oppo', 'ohppopppo', 'opppppppo', '.opppppo.', '..opppo..', '...opo...', '....o....'],
-    heartR: ['.oo...oo.', 'ohro.orro', 'ohrrorrro', 'orrrrrrro', '.orrrrro.', '..orrro..', '...oro...', '....o....'],
-    star: ['....o....', '...oyo...', 'oooohyooo', 'oyyhyyyyo', '.oyyyyyo.', '..oyyyo..', '.oyyoyyo.', '.oyo.oyo.', '.oo...oo.'],
-    apple: ['.....bgg.', '.....bg..', '..ooobooo', '.orhrrrrro', '.orhrrrrro', '.orrrrrrro', '.orrrrrrro', '..orrrrro.', '...oo.oo..'],
-    flower: ['.oo...oo.', 'oppo.oppo', 'opppopppo', '.ooyyyoo.', '..oyYyo..', '.ooyyyoo.', 'opppopppo', 'oppo.oppo', '.oo...oo.'],
-    flowerL: ['.oo...oo.', 'ollo.ollo', 'olllolllo', '.ooyyyoo.', '..oyYyo..', '.ooyyyoo.', 'olllolllo', 'ollo.ollo', '.oo...oo.'],
-    button: ['..ooooo..', '.occccco.', 'occhcccco', 'occoCocco', 'occccccco', 'occoCocco', 'occccccco', '.occccco.', '..ooooo..'],
-    buttonP: ['..ooooo..', '.opppppo.', 'opphppppo', 'oppoPoppo', 'opppppppo', 'oppoPoppo', 'opppppppo', '.opppppo.', '..ooooo..'],
-    swirl: ['sssssss', 's.....s', 's.sss.s', 's.s.s.s', 's.s...s', 's.sssss', 's......', 'sssssss'],
-    clover: ['.oo...oo.', 'oggo.oggo', 'ogggogggo', '.ooGgGoo.', '..oGgGo..', '.ooGgGoo.', 'ogggogggo', 'oggo.oggo', '.oo..o.o.', '.....o...'],
-    sparkle: ['...w...', '...w...', '..www..', 'wwwwwww', '..www..', '...w...', '...w...'],
-    sparkleY: ['...y...', '..yhy..', 'yyhhhyy', '..yhy..', '...y...'],
-    coin: ['..ooooo..', '.oyyyyyo.', 'oyhyyyyyo', 'oyhyYyyyo', 'oyyyYyyyo', 'oyyyYyyyo', 'oyyyyyyYo', '.oyyyyYo.', '..ooooo..'],
-    clip: ['..mmmm.', '.m....m', '.m.mm.m', '.m.m..m', '.m.m..m', '.m.m..m', '.m.m..m', '.m.m.m.', '.m...m.', '..mmm..'],
-    moon: ['..ooo...', '.oyyo...', 'oyyo....', 'oyho....', 'oyho....', 'oyyyo..o', '.oyyyyyo', '..ooooo.'],
-    leaf: ['.....oooo', '...ooggGo', '..ogggGgo', '.ogggGggo', '.oggGgggo', '.ogGgggo.', '.oGgggo..', 'oGoooo...', 'o........'],
-    pencil: ['.......oo.', '......oPpo', '.....oeooo', '....oyyyo.', '...oyyyo..', '..oyyyo...', '.oeyyo....', '.oeeo.....', 'oko.......'],
-    flag: ['o.......', 'oooooo..', 'onnnnno.', 'onhnnnno', 'onnnnno.', 'oooooo..', 'o.......', 'o.......', 'o.......', 'B.......'],
-    key: ['.ooo.......', 'oyyyo......', 'oy.yoooooo.', 'oyyyyyyyyyo', '.ooo.oo.oo.'],
-    bow: ['oo.......oo', 'opoo...oopo', 'opppo.opppo', 'oppppPppppo', 'opppo.opppo', 'opoo...oopo', 'oo.......oo']
+  var HEART = 'M32 55C14 43 6 33 6 22.5 6 13.5 13 7 21 7c5 0 9 2.6 11 7 2-4.4 6-7 11-7 8 0 15 6.5 15 15.5C58 33 50 43 32 55z';
+  var STAR = 'M32 5l7.6 16.4 17.9 2.1-13.2 12.3 3.5 17.7L32 44.7 16.2 53.5l3.5-17.7L6.5 23.5l17.9-2.1z';
+  var SPARK = 'M32 4c2.5 15 6 22 24 28-18 6-21.5 13-24 28-2.5-15-6-22-24-28 18-6 21.5-13 24-28z';
+  function shine(x, y, rx, ry, rot) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + (rot || -30) + ' ' + x + ' ' + y + ')" fill="#fff" opacity=".7"/>'; }
+  function petals(g, n, r, pr) {
+    var out = ''; for (var i = 0; i < n; i++) { var t = i / n * Math.PI * 2 - Math.PI / 2; out += '<circle cx="' + (32 + Math.cos(t) * r).toFixed(1) + '" cy="' + (32 + Math.sin(t) * r).toFixed(1) + '" r="' + pr + '" fill="url(#' + g + ')" stroke="#00000014"/>'; }
+    return out;
+  }
+  var ART = {
+    heart: '<path d="' + HEART + '" fill="url(#pk)"/>' + shine(18, 18, 6, 3.5),
+    heartR: '<path d="' + HEART + '" fill="url(#rd)"/>' + shine(18, 18, 6, 3.5),
+    star: '<path d="' + STAR + '" fill="url(#yl)" stroke="#e39a12" stroke-width="1.5" stroke-linejoin="round"/>' + shine(26, 22, 4, 2.2),
+    apple: '<path d="M32 18c-4-4-16-5-20 5-4 11 3 30 13 30 3 0 4-1.5 7-1.5s4 1.5 7 1.5c10 0 17-19 13-30-4-10-16-9-20-5z" fill="url(#rd)"/>' +
+      '<path d="M32 19c0-5 1-9 3-12" stroke="#7a4a2e" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+      '<path d="M35 12c4-6 11-6 14-4-3 5-9 7-14 4z" fill="url(#gr)"/>' + shine(20, 28, 4, 6, 20),
+    flower: petals('pk', 5, 14, 11) + '<circle cx="32" cy="32" r="8" fill="url(#yl)"/>' + shine(29, 29, 2.5, 1.5),
+    flowerL: petals('lv', 5, 14, 11) + '<circle cx="32" cy="32" r="8" fill="url(#yl)"/>' + shine(29, 29, 2.5, 1.5),
+    button: '<circle cx="32" cy="32" r="25" fill="url(#bl)"/><circle cx="32" cy="32" r="18" fill="none" stroke="#ffffff66" stroke-width="2"/>' +
+      '<circle cx="26" cy="26" r="3.2" fill="#2d5f9e"/><circle cx="38" cy="26" r="3.2" fill="#2d5f9e"/><circle cx="26" cy="38" r="3.2" fill="#2d5f9e"/><circle cx="38" cy="38" r="3.2" fill="#2d5f9e"/>' + shine(20, 17, 6, 3),
+    buttonP: '<circle cx="32" cy="32" r="25" fill="url(#pk)"/><circle cx="32" cy="32" r="18" fill="none" stroke="#ffffff77" stroke-width="2"/>' +
+      '<circle cx="27" cy="32" r="3.4" fill="#b8456a"/><circle cx="37" cy="32" r="3.4" fill="#b8456a"/>' + shine(20, 17, 6, 3),
+    swirl: '<rect x="30" y="38" width="4" height="22" rx="2" fill="#f4e6d4" stroke="#d8c2a8"/><circle cx="32" cy="24" r="19" fill="#fff"/>' +
+      '<path d="M32 24m-2 0a2 2 0 1 1 4 0a5 5 0 1 1-10 0a8 8 0 1 1 16 0a11 11 0 1 1-22 0a14 14 0 1 1 28 0" fill="none" stroke="#f07aa3" stroke-width="4.5" stroke-linecap="round"/>' + shine(22, 14, 5, 2.5),
+    clover: '<path d="M32 34c2 9 2 15 6 22" stroke="#3f8c3c" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      ['0', '90', '180', '270'].map(function (r) { return '<path transform="rotate(' + r + ' 32 30)" d="M32 30C25 25 20 17 24 12c3-3 7-2 8 2 1-4 5-5 8-2 4 5-1 13-8 18z" fill="url(#gr)"/>'; }).join('') + shine(26, 16, 3, 1.6),
+    sparkle: '<path d="' + SPARK + '" fill="url(#wh)" stroke="#bcd6f5" stroke-width="1.2"/>',
+    sparkleY: '<path d="' + SPARK + '" fill="url(#yl)" stroke="#e8a314" stroke-width="1.2"/>',
+    coin: '<circle cx="32" cy="32" r="25" fill="url(#gd)" stroke="#c98a10" stroke-width="2"/><circle cx="32" cy="32" r="18" fill="none" stroke="#c98a10" stroke-width="1.6" opacity=".7"/>' +
+      '<text x="32" y="41" text-anchor="middle" font-family="Arial Rounded MT Bold,Nunito,Arial,sans-serif" font-weight="900" font-size="24" fill="#b07408">đ</text>' + shine(21, 18, 6, 3),
+    clip: '<path d="M24 46V16a8 8 0 0 1 16 0v32a12 12 0 0 1-24 0V22" fill="none" stroke="url(#mt)" stroke-width="5" stroke-linecap="round" transform="rotate(18 32 32)"/>' +
+      '<path d="M24 46V16a8 8 0 0 1 16 0v32a12 12 0 0 1-24 0V22" fill="none" stroke="#6d8299" stroke-width="1" stroke-linecap="round" transform="rotate(18 32 32)" opacity=".5"/>',
+    moon: '<path d="M40 6A26 26 0 1 0 58 42 21 21 0 1 1 40 6z" fill="url(#yl)" stroke="#e39a12" stroke-width="1.2"/>' + shine(18, 26, 3, 7, 10) +
+      '<circle cx="24" cy="40" r="2.5" fill="#e8b33a" opacity=".6"/><circle cx="17" cy="30" r="1.8" fill="#e8b33a" opacity=".6"/>',
+    leaf: '<path d="M10 54C8 30 24 10 56 8c0 30-18 48-46 46z" fill="url(#gr)"/><path d="M12 52C24 40 36 26 50 14" stroke="#2f7a2c" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M24 40l-2-10M32 32l-1-10M40 24l0-8M28 36l10 1M36 28l9 1" stroke="#2f7a2c" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>',
+    pencil: '<g transform="rotate(45 32 32)"><rect x="25" y="4" width="14" height="10" rx="3" fill="url(#pk)"/><rect x="25" y="13" width="14" height="4" fill="url(#mt)"/>' +
+      '<rect x="25" y="17" width="14" height="28" fill="url(#yl)"/><path d="M25 45h14l-7 15z" fill="#f6d6ae"/><path d="M29.5 55h5l-2.5 5z" fill="#4a3028"/><rect x="29" y="17" width="2" height="28" fill="#fff" opacity=".5"/></g>',
+    flag: '<rect x="12" y="6" width="4.5" height="54" rx="2" fill="url(#br)"/><circle cx="14.2" cy="6" r="4" fill="url(#gd)"/>' +
+      '<path d="M16 10c10-5 18 5 30-1v24c-12 6-20-4-30 1z" fill="url(#or)"/>' + shine(26, 15, 5, 2, -10),
+    key: '<g transform="rotate(-30 32 32)"><circle cx="18" cy="32" r="12" fill="url(#gd)" stroke="#c98a10" stroke-width="1.5"/><circle cx="18" cy="32" r="4.5" fill="#fff"/>' +
+      '<rect x="28" y="29" width="30" height="6" rx="2" fill="url(#gd)" stroke="#c98a10" stroke-width="1.2"/><rect x="46" y="34" width="4" height="8" fill="url(#gd)" stroke="#c98a10" stroke-width="1"/><rect x="53" y="34" width="4" height="6" fill="url(#gd)" stroke="#c98a10" stroke-width="1"/></g>',
+    bow: '<path d="M32 32C22 18 6 16 6 26c0 12 14 14 26 6zM32 32c10-14 26-16 26-6 0 12-14 14-26 6z" fill="url(#pk)"/>' +
+      '<path d="M30 34l-8 20 6-2 3 5 3-21zM34 34l8 20-6-2-3 5-3-21z" fill="url(#pk)"/><circle cx="32" cy="32" r="6" fill="#ee6f97"/>' + shine(14, 24, 4, 2)
   };
+  function svgOf(name) {
+    var defs = Object.keys(G).map(function (k) { return '<linearGradient id="' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + G[k][0] + '"/><stop offset="1" stop-color="' + G[k][1] + '"/></linearGradient>'; }).join('');
+    // the cut: grow the drawing's outline 3.5 units in white, then a soft shadow under it
+    var cut = '<filter id="cut" x="-20%" y="-20%" width="140%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="d"/>' +
+      '<feGaussianBlur in="d" stdDeviation="1.6" result="b"/><feOffset in="b" dx="0" dy="2.2" result="o"/><feFlood flood-color="#4a2c1e" flood-opacity=".35"/><feComposite in2="o" operator="in" result="sh"/>' +
+      '<feFlood flood-color="#fffdf7"/><feComposite in2="d" operator="in" result="w"/><feMerge><feMergeNode in="sh"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 78"><defs>' + defs + cut + '</defs><g filter="url(#cut)">' + (ART[name] || ART.star) + '</g></svg>';
+  }
+  var urlCache = {};
+  function stickerUrl(name) { return urlCache[name] || (urlCache[name] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(name))); }
 
   /* ---------- the fabric of each page ---------- */
   // gingham: base + one colour in both directions; plaid: a list of stripes [offset, width, colour, alpha]
@@ -60,27 +89,6 @@
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function rnd(seed) { var s = seed >>> 0 || 1; return function () { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-
-  function sprite(name) {
-    var rows = SPR[name] || SPR.star, w = 0;
-    rows.forEach(function (r) { if (r.length > w) w = r.length; });
-    return { w: w, h: rows.length, at: function (x, y) { var ch = (rows[y] || '')[x]; return ch && ch !== '.' ? ch : null; } };
-  }
-
-  // paints one sticker into ImageData-like pixel setter: shadow, white outline, then the art
-  function stamp(px, W, H, name, x0, y0, flip) {
-    var s = sprite(name);
-    var on = function (x, y) { if (x < 0 || y < 0 || x >= s.w || y >= s.h) return null; return s.at(flip ? s.w - 1 - x : x, y); };
-    var edge = function (x, y) {
-      if (on(x, y)) return true;
-      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (on(x + dx, y + dy)) return true;
-      return false;
-    };
-    var x, y;
-    for (y = -1; y <= s.h + 1; y++) for (x = -1; x <= s.w; x++) if (edge(x, y - 1)) px(x0 + x, y0 + y, [70, 40, 30], .28);   // shadow, 1 down
-    for (y = -1; y <= s.h; y++) for (x = -1; x <= s.w; x++) if (edge(x, y)) px(x0 + x, y0 + y, [255, 253, 246], 1);
-    for (y = 0; y < s.h; y++) for (x = 0; x < s.w; x++) { var ch = on(x, y); if (ch) px(x0 + x, y0 + y, hex(PAL[ch] || '#000000'), 1); }
-  }
 
   /* ---------- the band ---------- */
   var cur = 'home', band, cv, lastKey = '';
@@ -130,51 +138,38 @@
     // running stitch along the hem
     var sy = H - 8;
     for (x = 1; x < W; x++) if (x % 5 < 3) px(x, sy, [255, 250, 238], .95);
-    // stickers, placed by a seed so the same page always looks the same (per width)
-    var R = rnd(hash(cur + W)), list = f.stick, n = Math.max(4, Math.round(W / 17)), placed = [];
-    var avoid = cur === 'home' ? { x0: W / 2 - Math.min(W * .32, 64), x1: W / 2 + Math.min(W * .32, 64), y0: 0, y1: H } : { x0: 0, x1: 24, y0: 0, y1: 20 };
-    for (var t = 0, tries = 0; t < n && tries < n * 30; tries++) {
-      var name = list[Math.floor(R() * list.length)], s = sprite(name);
-      var sx = Math.floor(R() * (W - s.w - 2)) + 1, syy = Math.floor(R() * (H - s.h - 6)) + 2;
-      if (sx < avoid.x1 && sx + s.w > avoid.x0 && syy < avoid.y1 && syy + s.h > avoid.y0) continue;
-      var hit = placed.some(function (p) { return sx < p[0] + p[2] + 3 && sx + s.w + 3 > p[0] && syy < p[1] + p[3] + 2 && syy + s.h + 2 > p[1]; });
-      if (hit) continue;
-      placed.push([sx, syy, s.w, s.h]);
-      stamp(px, W, H, name, sx, syy, R() < .3);
-      t++;
-    }
     sc.putImageData(img, 0, 0);
     var ctx = cv.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(small, 0, 0, W * u, H * u);
+    placeStickers(f, cssW, cssH);
   }
 
-  // a sticker as a small picture (for cards, icons): data URL, crisp at this screen's pixel ratio
-  var iconCache = {};
-  function icon(name, unit) {
-    var dpr = window.devicePixelRatio || 1, u = Math.max(1, Math.round((unit || 3) * dpr)), k = name + u;
-    if (iconCache[k]) return iconCache[k];
-    var s = sprite(name), W = s.w + 2, H = s.h + 3;
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
-    var px = function (x, y, col, a) {
-      if (x < 0 || y < 0 || x >= W || y >= H) return;
-      var i = (y * W + x) * 4, ia = d[i + 3] / 255, oa = a + ia * (1 - a);
-      d[i] = (col[0] * a + d[i] * ia * (1 - a)) / oa; d[i + 1] = (col[1] * a + d[i + 1] * ia * (1 - a)) / oa; d[i + 2] = (col[2] * a + d[i + 2] * ia * (1 - a)) / oa; d[i + 3] = oa * 255;
-    };
-    stamp(px, W, H, name, 1, 1, false);
-    g.putImageData(img, 0, 0);
-    var big = document.createElement('canvas'); big.width = W * u; big.height = H * u;
-    var bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, W * u, H * u);
-    return (iconCache[k] = { url: big.toDataURL(), w: W * u / dpr, h: H * u / dpr });
-  }
-  function paintIcons(root) {
-    (root || document).querySelectorAll('[data-sticker]').forEach(function (el) {
-      var ic = icon(el.dataset.sticker, Number(el.dataset.unit) || 3);
-      el.style.backgroundImage = 'url(' + ic.url + ')';
-      el.style.width = ic.w + 'px'; el.style.height = ic.h + 'px';
+  // a few stickers on the band, spread out, each a little tilted; same page + width → same layout
+  function placeStickers(f, cssW, cssH) {
+    var layer = document.getElementById('nm-stickers'); if (!layer) return;
+    var home = cur === 'home', R = rnd(hash(cur + Math.round(cssW / 40)));
+    var size = home ? 46 : 36, n = Math.max(2, Math.min(home ? 6 : 5, Math.round(cssW / (home ? 210 : 230))));
+    var avoid = home ? [cssW / 2 - Math.min(cssW * .3, 170), cssW / 2 + Math.min(cssW * .3, 170)] : [0, 64];
+    // one sticker per slot across the free width, nudged a bit inside its slot
+    var free = home ? [[0, avoid[0]], [avoid[1], cssW]] : [[avoid[1], cssW]];
+    var spots = [];
+    free.forEach(function (seg) {
+      var w = seg[1] - seg[0], k = Math.max(1, Math.round(n * w / (cssW - (avoid[1] - avoid[0]) || 1)));
+      for (var i = 0; i < k; i++) { var slot = w / k; spots.push(seg[0] + slot * i + slot * (.2 + R() * .6) - size / 2); }
     });
+    var list = f.stick, last = '';
+    layer.innerHTML = spots.map(function (x) {
+      var name; do { name = list[Math.floor(R() * list.length)]; } while (name === last && list.length > 1); last = name;
+      var sz = Math.round(size * (.82 + R() * .3)), y = Math.round(4 + R() * Math.max(2, cssH - sz - 22)), rot = Math.round(R() * 36 - 18);
+      x = Math.max(2, Math.min(cssW - sz - 2, x));
+      return '<img src="' + stickerUrl(name) + '" alt="" style="left:' + Math.round(x) + 'px;top:' + y + 'px;width:' + sz + 'px;height:' + sz + 'px;transform:rotate(' + rot + 'deg)">';
+    }).join('');
+  }
+  // stickers as icons on cards: <i data-sticker="heart">
+  function paintIcons(root) {
+    (root || document).querySelectorAll('[data-sticker]').forEach(function (el) { el.style.backgroundImage = 'url("' + stickerUrl(el.dataset.sticker) + '")'; });
   }
 
   function page(key) {
@@ -194,12 +189,12 @@
     var watchDpr = function () {
       if (!window.matchMedia) return;
       var mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
-      var f = function () { lastKey = ''; iconCache = {}; draw(); paintIcons(); mq.removeEventListener && mq.removeEventListener('change', f); watchDpr(); };
+      var f = function () { lastKey = ''; draw(); mq.removeEventListener && mq.removeEventListener('change', f); watchDpr(); };
       mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener && mq.addListener(f);
     };
     watchDpr();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.NamuDeco = { page: page, icon: icon, paintIcons: paintIcons, redraw: function () { lastKey = ''; draw(); } };
+  window.NamuDeco = { page: page, sticker: stickerUrl, paintIcons: paintIcons, redraw: function () { lastKey = ''; draw(); } };
 })();
