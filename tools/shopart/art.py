@@ -153,57 +153,8 @@ for i,k in enumerate(['tomato','carrot','apple','cabbage','orange','banana']):
     basket(i*18+2,k)
 OUT['counter']=g.out()
 
-# ---------- cat (black, yellow eyes) — sleeps, walks, chases food, eats, and now and then jumps ----------
-OR='#3d3947'; PK='#f29bb0'; OL='#16121a'; EY='#ffd84a'; LT='#cfc6d6'
-def ears(g,hx,hy):
-    for x,y in [(hx-4,hy-4),(hx-4,hy-5),(hx-3,hy-4),(hx-3,hy-3),(hx-4,hy-6),(hx+3,hy-4),(hx+3,hy-5),(hx+2,hy-4),(hx+2,hy-3),(hx+3,hy-6)]: g.set(x,y,OR)
-def cat(pose, face='open', legs=0):
-    g=G(32,22)
-    if pose=='sleep':
-        g.ell(15,15,12,6+legs*.4,OR); g.ell(24,14,5.5,4.6,OR); ears(g,24,13)
-        for x in range(4,20): g.set(x,20,OR); g.set(x,19,OR)
-        g.set(4,18,OR); g.set(3,19,OR)
-        g.shade(.22,.18); g.outline(OL)
-        g.set(20,8,PK); g.set(27,8,PK)
-        g.rect(21,14,2,1,LT); g.rect(25,14,2,1,LT); g.set(24,16,PK)
-        return g
-    if pose=='crouch':
-        g.ell(13,15,9,4,OR); g.ell(24,13,5.5,4.8,OR); ears(g,24,12)
-        for x,y in [(4,13),(3,12),(2,11),(2,10),(3,9),(4,13)]: g.set(x,y,OR)
-        for lx in (6,9,17,20): g.rect(lx,18,2,2,OR)
-        hx,hy=24,13
-    elif pose=='leap':
-        g.ell(14,10,10,3.8,OR); g.ell(25,7,5.5,4.8,OR); ears(g,25,6)
-        for x,y in [(4,10),(3,9),(2,8),(1,7),(0,6),(0,5)]: g.set(x,y,OR)                 # tail out behind
-        for x,y in [(26,11),(27,12),(28,12),(29,13),(25,12),(26,12)]: g.set(x,y,OR)        # front paws reaching
-        for x,y in [(6,12),(5,13),(4,14),(3,14),(8,13),(7,14),(6,15)]: g.set(x,y,OR)       # back legs pushing
-        hx,hy=25,7
-    else:
-        g.ell(13,12,9,5,OR); g.ell(24,9,5.5,5,OR); ears(g,24,8)
-        for x,y in [(4,10),(3,9),(2,8),(2,7),(2,6),(3,5),(4,5),(3,10),(5,11)]: g.set(x,y,OR)
-        off=[(0,0),(1,-1)][legs]
-        for lx,d in [(7,off[0]),(10,off[1]),(16,off[1]),(19,off[0])]: g.rect(lx+d,15,2,4,OR)
-        hx,hy=24,9
-    g.shade(.22,.18); g.outline(OL)
-    g.set(hx-4,hy-5,PK); g.set(hx+3,hy-5,PK)
-    ex,ey=hx,hy-1
-    if face=='open':
-        g.rect(ex,ey,2,2,EY); g.set(ex+1,ey+1,OL); g.set(hx+4,hy+1,PK)
-    elif face=='happy':
-        g.set(ex-1,ey+1,EY); g.set(ex,ey,EY); g.set(ex+1,ey+1,EY); g.set(hx+4,hy+1,PK)
-        g.set(hx-3,hy+2,'#ff8fa5'); g.set(hx-2,hy+2,'#ff8fa5')
-        g.set(hx+2,hy+3,LT); g.set(hx+3,hy+4,LT); g.set(hx+4,hy+3,LT)
-    elif face=='chewO':
-        g.set(ex-1,ey+1,EY); g.set(ex,ey,EY); g.set(ex+1,ey+1,EY)
-        g.rect(hx+2,hy+3,3,2,'#8a2a30'); g.set(hx+3,hy+3,'#e05a66'); g.set(hx+4,hy+1,PK)
-    elif face=='chewC':
-        g.set(ex-1,ey+1,EY); g.set(ex,ey,EY); g.set(ex+1,ey+1,EY)
-        g.set(hx+2,hy+3,LT); g.set(hx+3,hy+3,LT); g.set(hx+4,hy+1,PK); g.set(hx-2,hy+2,'#ff8fa5')
-    return g
-OUT['catWalk1']=cat('stand',legs=0).out(); OUT['catWalk2']=cat('stand',legs=1).out()
-OUT['catSleep1']=cat('sleep',legs=0).out(); OUT['catSleep2']=cat('sleep',legs=1).out()
-OUT['catChew1']=cat('stand','chewO').out(); OUT['catChew2']=cat('stand','chewC').out(); OUT['catHappy']=cat('stand','happy').out()
-OUT['catCrouch']=cat('crouch').out(); OUT['catLeap']=cat('leap').out()
+# ---------- the cat: see catframes.py ----------
+exec(open(os.path.join(os.path.dirname(os.path.abspath('art.py')), 'catframes.py')).read())
 
 # ---------- pixel heart for the cat ----------
 g=G(11,10)

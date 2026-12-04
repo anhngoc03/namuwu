@@ -1,4 +1,4 @@
-import json, math
+import json, math, os
 def H(c): c=c.lstrip('#'); return tuple(int(c[i:i+2],16) for i in (0,2,4))
 def mix(a,b,t): return tuple(round(a[i]+(b[i]-a[i])*t) for i in range(3))
 LIGHT=(255,255,246); DARK=(70,28,32)

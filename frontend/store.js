@@ -115,46 +115,57 @@
   var BROKE = ['Money? 👀', 'Sorry, you’re a little short on coins!', 'Bro… that’s not enough 💀', 'Come back when you’re rich, okay?', 'Nice try. Go win some games first!'];
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-  /* ---------------- the cat ---------------- */
-  // modes: sleep · walk · jump (now and then, while walking) · chase (follows the food you drag) · eat · happy
-  var cat = { mode: 'sleep', x: 60, y: 0, dir: -1, target: 60, until: 0, step: 0, frame: 'catSleep1' }, catT = null;
-  var FLOOR_W = 112 - 32;   // where the cat can stand, in art pixels
+  /* ---------------- the cat (frames from the old cat.gif, plus a few new poses) ---------------- */
+  // modes: sleep · walk · sit · jump (now and then) · chase (follows the food you drag) · eat · happy
+  // cat.x = where her head is on the floor (art pixels); every frame is a 40×26 stage, ANCHOR = the head's column in it
+  var ANCHOR = { cat_front: 31, cat_happy: 31, cat_chewO: 31, cat_chewC: 31, cat_jump10: 33 };
+  var JUMP = ['cat_crouchA', 'cat_crouchA', 'cat_crouchA', 'cat_jump3', 'cat_jump4', 'cat_jump5', 'cat_jump6', 'cat_jump7', 'cat_jump8', 'cat_jump9', 'cat_jump10', 'cat_jump10'];
+  var CS = 1.5;           // the cat is drawn 1.5× the stall's pixel size
+  var X0 = 22, X1 = 92;   // floor limits for her head
+  var cat = { mode: 'sleep', x: 70, dir: -1, target: 70, until: 0, step: 0, frame: 'cat_sleep' }, catT = null;
+  function anchor() { var a = ANCHOR[cat.frame] || 18; return cat.dir < 0 ? 40 - a : a; }
   function catDraw() {
     var box = $('shop-cat'), img = $('shop-cat-img'); if (!box || !img) return;
-    var a = art(cat.frame, U); if (!a) return;
+    var a = art(cat.frame, U * CS); if (!a) return;
     if (img.dataset.f !== cat.frame + U) { img.src = a.url; img.style.width = a.w + 'px'; img.style.height = a.h + 'px'; img.dataset.f = cat.frame + U; }
-    box.style.left = Math.round(cat.x * U) + 'px';
-    box.style.transform = cat.y ? 'translateY(' + (-Math.round(cat.y) * U) + 'px)' : '';
+    var head = cat.mode === 'jump' ? cat.jx : cat.x;
+    box.style.left = Math.round(head * U - anchor() * U * CS) + 'px';
+    box.style.setProperty('--hx', anchor() * U * CS + 'px');
+    box.style.setProperty('--cu', U * CS + 'px');   // where the Zz and the heart float
     box.classList.toggle('flip', cat.dir < 0);
     box.classList.toggle('sleep', cat.mode === 'sleep');
   }
   function catMode(m, ms) {
     cat.mode = m; cat.step = 0; cat.until = Date.now() + (ms || 0);
-    if (m === 'walk') cat.target = Math.random() * FLOOR_W;
+    if (m === 'walk') cat.target = X0 + Math.random() * (X1 - X0);
   }
   function catTick() {
     if (!visible()) { clearInterval(catT); catT = null; return; }
     var now = Date.now(); cat.step++;
     if (cat.mode === 'sleep') {
-      cat.frame = (Math.floor(cat.step / 8) % 2) ? 'catSleep2' : 'catSleep1';
+      cat.frame = 'cat_sleep';
       if (now > cat.until) catMode('walk', 6000 + Math.random() * 5000);
+    } else if (cat.mode === 'sit') {
+      cat.frame = 'cat_front';
+      if (now > cat.until) catMode('walk', 4000 + Math.random() * 4000);
     } else if (cat.mode === 'walk' || cat.mode === 'chase') {
-      var speed = cat.mode === 'chase' ? 1.6 : .7, d = cat.target - cat.x;
-      if (Math.abs(d) > speed) { cat.dir = d > 0 ? 1 : -1; cat.x += cat.dir * speed; cat.frame = (Math.floor(cat.step / 2) % 2) ? 'catWalk2' : 'catWalk1'; }
-      else { cat.frame = 'catWalk1'; if (cat.mode === 'walk') cat.target = Math.random() * FLOOR_W; }
-      if (cat.mode === 'walk' && now > cat.until) catMode('sleep', 7000 + Math.random() * 6000);
-      else if (cat.mode === 'walk' && Math.random() < 1 / 60) { cat.mode = 'jump'; cat.step = 0; }   // a hop every ~7s
+      var speed = cat.mode === 'chase' ? 1.4 : .55, d = cat.target - cat.x;
+      if (Math.abs(d) > speed) { cat.dir = d > 0 ? 1 : -1; cat.x += cat.dir * speed; cat.frame = (Math.floor(cat.step / 3) % 2) ? 'cat_crouchB' : 'cat_crouchA'; }
+      else { cat.frame = cat.mode === 'chase' ? 'cat_front' : 'cat_sit'; if (cat.mode === 'walk' && Math.random() < .08) cat.target = X0 + Math.random() * (X1 - X0); }
+      if (cat.mode === 'walk') {
+        var room = cat.dir > 0 ? X1 - cat.x : cat.x - X0;
+        if (now > cat.until) catMode(Math.random() < .5 ? 'sleep' : 'sit', 5000 + Math.random() * 6000);
+        else if (room > 24 && Math.random() < 1 / 70) { cat.mode = 'jump'; cat.step = 0; cat.jx = cat.x; }   // a hop every ~8s
+      }
     } else if (cat.mode === 'jump') {
-      // crouch · leap in an arc (moving forward) · land
-      var s = cat.step;
-      if (s <= 3 || s > 12) { cat.frame = 'catCrouch'; cat.y = 0; }
-      else { cat.frame = 'catLeap'; cat.y = Math.sin((s - 3) / 9 * Math.PI) * 16; cat.x = Math.max(0, Math.min(FLOOR_W, cat.x + cat.dir * 1.6)); }
-      if (s > 14) { cat.mode = 'walk'; cat.step = 0; cat.frame = 'catWalk1'; }
+      // the jump from the gif: crouch, leap, land 15 pixels further on
+      cat.frame = JUMP[Math.min(cat.step - 1, JUMP.length - 1)];
+      if (cat.step >= JUMP.length) { cat.x = cat.jx + 15 * CS * cat.dir; cat.target = cat.x; cat.frame = 'cat_crouchA'; cat.mode = 'walk'; cat.step = 0; }
     } else if (cat.mode === 'eat') {
-      cat.frame = (Math.floor(cat.step / 2) % 2) ? 'catChew2' : 'catChew1';   // 4 chews
+      cat.frame = (Math.floor(cat.step / 2) % 2) ? 'cat_chewC' : 'cat_chewO';   // 4 chews
       if (cat.step >= 16) { catMode('happy', 1700); $('shop-cat').classList.remove('happy'); void $('shop-cat').offsetWidth; $('shop-cat').classList.add('happy'); }
     } else if (cat.mode === 'happy') {
-      cat.frame = 'catHappy';
+      cat.frame = 'cat_happy';
       if (now > cat.until) { $('shop-cat').classList.remove('happy'); catMode('walk', 5000 + Math.random() * 4000); }
     }
     catDraw();
@@ -233,7 +244,7 @@
   var drag = null;
   function floorX(clientX) {   // pointer → where the cat should stand (art pixels)
     var r = $('shop-floor').getBoundingClientRect();
-    return Math.max(0, Math.min(FLOOR_W, (clientX - r.left) / U - 16));
+    return Math.max(X0, Math.min(X1, (clientX - r.left) / U));
   }
   function onDown(e) {
     var b = e.target.closest('[data-food]'); if (!b || e.button > 0) return;
@@ -243,28 +254,28 @@
     document.body.appendChild(g);
     b.classList.add('dragging');
     drag = { key: b.dataset.food, el: b, ghost: g, x0: e.clientX, y0: e.clientY };
-    if (cat.mode === 'sleep' || cat.mode === 'walk' || cat.mode === 'jump') { cat.y = 0; catMode('chase'); }
+    if (cat.mode === 'jump') cat.x = cat.jx;
+    if (cat.mode === 'sleep' || cat.mode === 'walk' || cat.mode === 'sit' || cat.mode === 'jump') catMode('chase');
     cat.target = floorX(e.clientX);
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
   }
   function onMove(e) {
     if (!drag) return;
     drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
-    if (cat.mode === 'chase' || cat.mode === 'walk' || cat.mode === 'sleep' || cat.mode === 'jump') { cat.y = 0; cat.mode = 'chase'; cat.target = floorX(e.clientX); }
+    if (cat.mode === 'chase') { cat.target = floorX(e.clientX); }
   }
   function onUp(e) {
     window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
     if (!drag) return;
     var d = drag; drag = null; d.el.classList.remove('dragging');
-    var r = $('shop-cat-img').getBoundingClientRect(), pad = 14;
-    var hit = e.type === 'pointerup' && e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad * 2 && e.clientY < r.bottom + pad;
-    if (hit && cat.mode !== 'eat' && cat.mode !== 'happy') {
-      cat.y = 0;
+    var fr = $('shop-floor').getBoundingClientRect(), hx = fr.left + cat.x * U, reach = 16 * U;   // around her head
+    var hit = e.type === 'pointerup' && Math.abs(e.clientX - hx) < reach && e.clientY > fr.top - 10 * U && e.clientY < fr.bottom + 10;
+    if (hit && cat.mode !== 'eat' && cat.mode !== 'happy' && cat.mode !== 'jump') {
       d.ghost.remove();
       var s = state();
       if (s.bag[d.key] > 0) { s.bag[d.key]--; if (!s.bag[d.key]) delete s.bag[d.key]; persist(); }
       paintWallet(); renderSide();
-      cat.dir = 1; catMode('eat');
+      catMode('eat');
       return;
     }
     d.ghost.classList.add('back');
