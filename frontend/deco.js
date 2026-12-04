@@ -1,6 +1,6 @@
 /**
  * deco.js — the fabric band at the top of every page (plaid / gingham, a pinked edge with stitches)
- * and a few stickers stuck on it (drawn in SVG, like real die-cut stickers). Everything is drawn on a small grid of "fabric pixels"
+ * and a few stickers stuck on it (flat SVG drawings with a brown line and a white die-cut edge). Everything is drawn on a small grid of "fabric pixels"
  * (3 CSS px each) and scaled up by a whole number of device pixels, so the weave stays sharp.
  * Each page has its own fabric and sticker set (NamuDeco.page(key)).
  */
@@ -8,26 +8,32 @@
   'use strict';
 
   /* ---------- stickers: small drawings (SVG, 64×64), cut out with a white edge and a soft shadow ---------- */
-  var G = {   // gradients used by the drawings: id → [top colour, bottom colour]
-    pk: ['#ffd0de', '#f27a9e'], rd: ['#ff9a9a', '#d92c45'], yl: ['#ffeb8f', '#f4ad16'], gr: ['#a6e68a', '#3f9a3a'],
-    bl: ['#bfe0ff', '#4f8fd6'], lv: ['#e3d4ff', '#9873e0'], gd: ['#fff0a0', '#e3a11b'], or: ['#ffd29a', '#f07d22'],
-    mt: ['#f4f7fb', '#9aaec2'], br: ['#c79270', '#7a4a2e'], wh: ['#ffffff', '#dfeaff']
+  var G = {   // flat pastel fills (one colour each; kept as gradient ids so the drawings stay the same)
+    pk: '#f9b3c8', rd: '#f4727f', yl: '#ffd76e', gr: '#93d47e', bl: '#a3cdf4', lv: '#c9b6f4', gd: '#ffd462', or: '#ffb27a',
+    mt: '#dbe3ec', br: '#a7765a', wh: '#ffffff'
   };
   var HEART = 'M32 55C14 43 6 33 6 22.5 6 13.5 13 7 21 7c5 0 9 2.6 11 7 2-4.4 6-7 11-7 8 0 15 6.5 15 15.5C58 33 50 43 32 55z';
   var STAR = 'M32 5l7.6 16.4 17.9 2.1-13.2 12.3 3.5 17.7L32 44.7 16.2 53.5l3.5-17.7L6.5 23.5l17.9-2.1z';
   var SPARK = 'M32 4c2.5 15 6 22 24 28-18 6-21.5 13-24 28-2.5-15-6-22-24-28 18-6 21.5-13 24-28z';
-  function shine(x, y, rx, ry, rot) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + (rot || -30) + ' ' + x + ' ' + y + ')" fill="#fff" opacity=".7"/>'; }
+  function shine() { return ''; }
   function petals(g, n, r, pr) {
     var out = ''; for (var i = 0; i < n; i++) { var t = i / n * Math.PI * 2 - Math.PI / 2; out += '<circle cx="' + (32 + Math.cos(t) * r).toFixed(1) + '" cy="' + (32 + Math.sin(t) * r).toFixed(1) + '" r="' + pr + '" fill="url(#' + g + ')" stroke="#00000014"/>'; }
     return out;
   }
+  // a tiny kawaii face: two dot eyes, a smile, pink cheeks
+  function face(x, y, k) {
+    k = k || 1; var e = 3.2 * k, c = '#4a2f25';
+    return '<circle cx="' + (x - 7 * k) + '" cy="' + y + '" r="' + 2.2 * k + '" fill="' + c + '"/><circle cx="' + (x + 7 * k) + '" cy="' + y + '" r="' + 2.2 * k + '" fill="' + c + '"/>' +
+      '<path d="M' + (x - e) + ' ' + (y + 3 * k) + 'q' + e + ' ' + 3 * k + ' ' + 2 * e + ' 0" stroke="' + c + '" stroke-width="' + 1.8 * k + '" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="' + (x - 11 * k) + '" cy="' + (y + 4 * k) + '" rx="' + 3 * k + '" ry="' + 1.8 * k + '" fill="#ff7f9f" opacity=".55"/><ellipse cx="' + (x + 11 * k) + '" cy="' + (y + 4 * k) + '" rx="' + 3 * k + '" ry="' + 1.8 * k + '" fill="#ff7f9f" opacity=".55"/>';
+  }
   var ART = {
-    heart: '<path d="' + HEART + '" fill="url(#pk)"/>' + shine(18, 18, 6, 3.5),
-    heartR: '<path d="' + HEART + '" fill="url(#rd)"/>' + shine(18, 18, 6, 3.5),
-    star: '<path d="' + STAR + '" fill="url(#yl)" stroke="#e39a12" stroke-width="1.5" stroke-linejoin="round"/>' + shine(26, 22, 4, 2.2),
+    heart: '<path d="' + HEART + '" fill="url(#pk)"/>' + face(32, 27),
+    heartR: '<path d="' + HEART + '" fill="url(#rd)"/>' + face(32, 27),
+    star: '<path d="' + STAR + '" fill="url(#yl)" stroke="none"/>' + face(32, 31, .8),
     apple: '<path d="M32 18c-4-4-16-5-20 5-4 11 3 30 13 30 3 0 4-1.5 7-1.5s4 1.5 7 1.5c10 0 17-19 13-30-4-10-16-9-20-5z" fill="url(#rd)"/>' +
       '<path d="M32 19c0-5 1-9 3-12" stroke="#7a4a2e" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-      '<path d="M35 12c4-6 11-6 14-4-3 5-9 7-14 4z" fill="url(#gr)"/>' + shine(20, 28, 4, 6, 20),
+      '<path d="M35 12c4-6 11-6 14-4-3 5-9 7-14 4z" fill="url(#gr)"/>' + face(32, 34),
     flower: petals('pk', 5, 14, 11) + '<circle cx="32" cy="32" r="8" fill="url(#yl)"/>' + shine(29, 29, 2.5, 1.5),
     flowerL: petals('lv', 5, 14, 11) + '<circle cx="32" cy="32" r="8" fill="url(#yl)"/>' + shine(29, 29, 2.5, 1.5),
     button: '<circle cx="32" cy="32" r="25" fill="url(#bl)"/><circle cx="32" cy="32" r="18" fill="none" stroke="#ffffff66" stroke-width="2"/>' +
@@ -58,11 +64,14 @@
       '<path d="M30 34l-8 20 6-2 3 5 3-21zM34 34l8 20-6-2-3 5-3-21z" fill="url(#pk)"/><circle cx="32" cy="32" r="6" fill="#ee6f97"/>' + shine(14, 24, 4, 2)
   };
   function svgOf(name) {
-    var defs = Object.keys(G).map(function (k) { return '<linearGradient id="' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + G[k][0] + '"/><stop offset="1" stop-color="' + G[k][1] + '"/></linearGradient>'; }).join('');
+    var defs = Object.keys(G).map(function (k) { return '<linearGradient id="' + k + '"><stop offset="0" stop-color="' + G[k] + '"/></linearGradient>'; }).join('');
     // the cut: grow the drawing's outline 3.5 units in white, then a soft shadow under it
-    var cut = '<filter id="cut" x="-20%" y="-20%" width="140%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="d"/>' +
-      '<feGaussianBlur in="d" stdDeviation="1.6" result="b"/><feOffset in="b" dx="0" dy="2.2" result="o"/><feFlood flood-color="#4a2c1e" flood-opacity=".35"/><feComposite in2="o" operator="in" result="sh"/>' +
-      '<feFlood flood-color="#fffdf7"/><feComposite in2="d" operator="in" result="w"/><feMerge><feMergeNode in="sh"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+    // the cut: a brown line hugging the drawing, then a white edge around that — flat, no shadow
+    var cut = '<filter id="cut" x="-20%" y="-20%" width="140%" height="140%">' +
+      '<feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="o"/><feMorphology in="SourceAlpha" operator="dilate" radius="4.6" result="d"/>' +
+      '<feFlood flood-color="#fffdf7"/><feComposite in2="d" operator="in" result="w"/>' +
+      '<feFlood flood-color="#4a2f25"/><feComposite in2="o" operator="in" result="ol"/>' +
+      '<feMerge><feMergeNode in="w"/><feMergeNode in="ol"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 78"><defs>' + defs + cut + '</defs><g filter="url(#cut)">' + (ART[name] || ART.star) + '</g></svg>';
   }
   var urlCache = {};
