@@ -211,15 +211,10 @@
   var cur = 'home', band, cv, lastKey = '';
   function unitPx() { var d = window.devicePixelRatio || 1; return Math.max(2, Math.round(3 * d)); }
 
-  function draw() {
-    if (!cv) return;
+  // the fabric itself, woven pixel by pixel into a canvas of this CSS size
+  function weave(cv, f, cssW, cssH) {
     var dpr = window.devicePixelRatio || 1, u = unitPx();
-    var cssW = band.clientWidth || window.innerWidth, cssH = band.clientHeight || 120;
     var W = Math.ceil(cssW * dpr / u), H = Math.ceil(cssH * dpr / u);
-    var key = cur + ':' + palette() + ':' + W + 'x' + H + ':' + u;
-    if (key === lastKey) return; lastKey = key;
-    var f = FABRIC[cur] || FABRIC.home;
-    if (cur === 'home') { var pl = PLAID[palette()] || PLAID.chocomint; f = { kind: 'plaid', base: pl.base, p: 16, stripes: pl.stripes, stick: FABRIC.home.stick }; }
     cv.width = W * u; cv.height = H * u;
     cv.style.width = (W * u / dpr) + 'px'; cv.style.height = (H * u / dpr) + 'px';
     var small = document.createElement('canvas'); small.width = W; small.height = H;
@@ -261,6 +256,24 @@
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(small, 0, 0, W * u, H * u);
+  }
+  function fabric() {
+    var f = FABRIC[cur] || FABRIC.home;
+    if (cur === 'home') { var pl = PLAID[palette()] || PLAID.chocomint; f = { kind: 'plaid', base: pl.base, p: 16, stripes: pl.stripes, stick: FABRIC.home.stick }; }
+    return f;
+  }
+  function draw() {
+    if (!cv) return;
+    var dpr = window.devicePixelRatio || 1, u = unitPx();
+    var cssW = band.clientWidth || window.innerWidth, cssH = band.clientHeight || 120;
+    var W = Math.ceil(cssW * dpr / u), H = Math.ceil(cssH * dpr / u);
+    var key = cur + ':' + palette() + ':' + W + 'x' + H + ':' + u;
+    if (key === lastKey) return; lastKey = key;
+    var f = fabric();
+    weave(cv, f, cssW, cssH);
+    var mc = document.getElementById('nm-mini-cv');
+    if (mc) weave(mc, f, cssW, 54);   // the slim bar that stays at the top once you scroll
+    miniTitle();
     placeStickers(f, cssW, cssH);
   }
 
@@ -317,7 +330,23 @@
     cur = FABRIC[key] ? key : 'home';
     document.body.dataset.page = cur;
     document.body.classList.toggle('nm-home', cur === 'home');
-    draw();
+    draw(); miniTitle(); setTimeout(miniTitle, 60); onScroll();
+  }
+  // once the big band has scrolled away, a slim strip of the same fabric stays pinned at the top
+  function miniTitle() {
+    var t = document.getElementById('nm-mini-title'); if (!t) return;
+    var name = 'Namuwu';
+    if (cur !== 'home') {
+      var v = Array.prototype.filter.call(document.querySelectorAll('.app-view'), function (el) { return el.style.display !== 'none' && el.offsetParent !== null; })[0];
+      var h = v && v.querySelector('.page-title');
+      name = h ? h.textContent.trim() : '';
+    }
+    t.textContent = name;
+  }
+  function onScroll() {
+    if (!band) return;
+    var on = (window.scrollY || document.documentElement.scrollTop) > band.offsetHeight - 40;
+    document.body.classList.toggle('nm-mini-on', on);
   }
 
   var rt;
@@ -325,6 +354,8 @@
     band = document.getElementById('nm-band'); cv = document.getElementById('nm-band-cv');
     if (!band || !cv) return;
     draw(); paintIcons();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    var mb = document.getElementById('nm-mini-back'); if (mb) mb.onclick = function () { var b = document.getElementById('nm-back'); if (b) b.click(); };
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { draw(); }, 120); });
     // the pixel ratio changes when the page is zoomed or moved to another screen
     var watchDpr = function () {
