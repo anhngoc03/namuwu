@@ -116,14 +116,15 @@
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   /* ---------------- the cat ---------------- */
-  // modes: sleep · walk · chase (follows the food you drag) · eat · happy
-  var cat = { mode: 'sleep', x: 60, dir: -1, target: 60, until: 0, step: 0, frame: 'catSleep1' }, catT = null;
+  // modes: sleep · walk · jump (now and then, while walking) · chase (follows the food you drag) · eat · happy
+  var cat = { mode: 'sleep', x: 60, y: 0, dir: -1, target: 60, until: 0, step: 0, frame: 'catSleep1' }, catT = null;
   var FLOOR_W = 112 - 32;   // where the cat can stand, in art pixels
   function catDraw() {
     var box = $('shop-cat'), img = $('shop-cat-img'); if (!box || !img) return;
     var a = art(cat.frame, U); if (!a) return;
     if (img.dataset.f !== cat.frame + U) { img.src = a.url; img.style.width = a.w + 'px'; img.style.height = a.h + 'px'; img.dataset.f = cat.frame + U; }
     box.style.left = Math.round(cat.x * U) + 'px';
+    box.style.transform = cat.y ? 'translateY(' + (-Math.round(cat.y) * U) + 'px)' : '';
     box.classList.toggle('flip', cat.dir < 0);
     box.classList.toggle('sleep', cat.mode === 'sleep');
   }
@@ -142,6 +143,13 @@
       if (Math.abs(d) > speed) { cat.dir = d > 0 ? 1 : -1; cat.x += cat.dir * speed; cat.frame = (Math.floor(cat.step / 2) % 2) ? 'catWalk2' : 'catWalk1'; }
       else { cat.frame = 'catWalk1'; if (cat.mode === 'walk') cat.target = Math.random() * FLOOR_W; }
       if (cat.mode === 'walk' && now > cat.until) catMode('sleep', 7000 + Math.random() * 6000);
+      else if (cat.mode === 'walk' && Math.random() < 1 / 60) { cat.mode = 'jump'; cat.step = 0; }   // a hop every ~7s
+    } else if (cat.mode === 'jump') {
+      // crouch · leap in an arc (moving forward) · land
+      var s = cat.step;
+      if (s <= 3 || s > 12) { cat.frame = 'catCrouch'; cat.y = 0; }
+      else { cat.frame = 'catLeap'; cat.y = Math.sin((s - 3) / 9 * Math.PI) * 16; cat.x = Math.max(0, Math.min(FLOOR_W, cat.x + cat.dir * 1.6)); }
+      if (s > 14) { cat.mode = 'walk'; cat.step = 0; cat.frame = 'catWalk1'; }
     } else if (cat.mode === 'eat') {
       cat.frame = (Math.floor(cat.step / 2) % 2) ? 'catChew2' : 'catChew1';   // 4 chews
       if (cat.step >= 16) { catMode('happy', 1700); $('shop-cat').classList.remove('happy'); void $('shop-cat').offsetWidth; $('shop-cat').classList.add('happy'); }
@@ -235,14 +243,14 @@
     document.body.appendChild(g);
     b.classList.add('dragging');
     drag = { key: b.dataset.food, el: b, ghost: g, x0: e.clientX, y0: e.clientY };
-    if (cat.mode === 'sleep' || cat.mode === 'walk') catMode('chase');
+    if (cat.mode === 'sleep' || cat.mode === 'walk' || cat.mode === 'jump') { cat.y = 0; catMode('chase'); }
     cat.target = floorX(e.clientX);
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
   }
   function onMove(e) {
     if (!drag) return;
     drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
-    if (cat.mode === 'chase' || cat.mode === 'walk' || cat.mode === 'sleep') { cat.mode = 'chase'; cat.target = floorX(e.clientX); }
+    if (cat.mode === 'chase' || cat.mode === 'walk' || cat.mode === 'sleep' || cat.mode === 'jump') { cat.y = 0; cat.mode = 'chase'; cat.target = floorX(e.clientX); }
   }
   function onUp(e) {
     window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
@@ -250,7 +258,8 @@
     var d = drag; drag = null; d.el.classList.remove('dragging');
     var r = $('shop-cat-img').getBoundingClientRect(), pad = 14;
     var hit = e.type === 'pointerup' && e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad * 2 && e.clientY < r.bottom + pad;
-    if (hit && (cat.mode === 'chase' || cat.mode === 'walk' || cat.mode === 'sleep')) {
+    if (hit && cat.mode !== 'eat' && cat.mode !== 'happy') {
+      cat.y = 0;
       d.ghost.remove();
       var s = state();
       if (s.bag[d.key] > 0) { s.bag[d.key]--; if (!s.bag[d.key]) delete s.bag[d.key]; persist(); }
