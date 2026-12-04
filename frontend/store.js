@@ -115,28 +115,28 @@
   var BROKE = ['Money? 👀', 'Sorry, you’re a little short on coins!', 'Bro… that’s not enough 💀', 'Come back when you’re rich, okay?', 'Nice try. Go win some games first!'];
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-  /* ---------------- the cat (frames from the old cat.gif, plus a few new poses) ---------------- */
+  /* ---------------- the cat: a little tuxedo cat (frames cut from the sheet in tools/shopart/tuxcat.png) ---------------- */
   // modes: sleep · walk · sit · jump (now and then) · chase (follows the food you drag) · eat · happy
-  // cat.x = where her head is on the floor (art pixels); every frame is a 40×26 stage, ANCHOR = the head's column in it
-  var ANCHOR = { cat_sleep: 27, cat_front: 31, cat_happy: 31, cat_chewO: 31, cat_chewC: 31, cat_jump10: 33 };
-  var JUMP = ['cat_crouchA', 'cat_crouchA', 'cat_crouchA', 'cat_jump3', 'cat_jump4', 'cat_jump5', 'cat_jump6', 'cat_jump7', 'cat_jump8', 'cat_jump9', 'cat_jump10', 'cat_jump10'];
-  var CS = 1.5;           // the cat is drawn 1.5× the stall's pixel size
-  var X0 = 22, X1 = 92;   // floor limits for her head
-  var cat = { mode: 'sleep', x: 70, dir: -1, target: 70, until: 0, step: 0, frame: 'cat_sleep' }, catT = null;
-  function anchor() { var a = ANCHOR[cat.frame] || 18; return cat.dir < 0 ? 40 - a : a; }
+  // cat.x = where her head is on the floor (stall pixels); HEAD = the head's column in each frame; the art faces left
+  var HEAD = { cat_sit: 12, cat_sit34: 11, cat_walkA: 10, cat_walkB: 10, cat_sleep: 12, cat_happy: 12, cat_chewO: 12, cat_chewC: 12 };
+  var X0 = 20, X1 = 92;   // floor limits for her head
+  var cat = { mode: 'sleep', x: 70, dir: -1, target: 70, until: 0, step: 0, frame: 'cat_sleep', jy: 0 }, catT = null;
+  function cu() { var dpr = window.devicePixelRatio || 1; return Math.max(1, Math.round(U * 0.72 * dpr)) / dpr; }   // her pixel size: a bit finer than the stall's
   function catDraw() {
     var box = $('shop-cat'), img = $('shop-cat-img'); if (!box || !img) return;
-    var a = art(cat.frame, U * CS); if (!a) return;
-    if (img.dataset.f !== cat.frame + U) { img.src = a.url; img.style.width = a.w + 'px'; img.style.height = a.h + 'px'; img.dataset.f = cat.frame + U; }
-    var head = cat.mode === 'jump' ? cat.jx : cat.x;
-    box.style.left = Math.round(head * U - anchor() * U * CS) + 'px';
-    box.style.setProperty('--hx', anchor() * U * CS + 'px');
-    box.style.setProperty('--cu', U * CS + 'px');   // where the Zz and the heart float
-    box.classList.toggle('flip', cat.dir < 0);
+    var c = cu(), a = art(cat.frame, c); if (!a) return;
+    if (img.dataset.f !== cat.frame + c) { img.src = a.url; img.style.width = a.w + 'px'; img.style.height = a.h + 'px'; img.dataset.f = cat.frame + c; }
+    var w = Math.round(a.w / c), h = HEAD[cat.frame] || w / 2, hx = (cat.dir > 0 ? w - 1 - h : h) * c;
+    box.style.left = Math.round(cat.x * U - hx) + 'px';
+    box.style.transform = cat.jy ? 'translateY(' + (-cat.jy * U).toFixed(1) + 'px)' : '';
+    box.style.setProperty('--hx', hx + 'px');
+    box.style.setProperty('--cu', c + 'px');   // where the Zz and the heart float
+    box.style.setProperty('--ch', a.h + 'px');
+    box.classList.toggle('flip', cat.dir > 0);
     box.classList.toggle('sleep', cat.mode === 'sleep');
   }
   function catMode(m, ms) {
-    cat.mode = m; cat.step = 0; cat.until = Date.now() + (ms || 0);
+    cat.mode = m; cat.step = 0; cat.jy = 0; cat.until = Date.now() + (ms || 0);
     if (m === 'walk') cat.target = X0 + Math.random() * (X1 - X0);
   }
   function catTick() {
@@ -144,24 +144,25 @@
     var now = Date.now(); cat.step++;
     if (cat.mode === 'sleep') {
       cat.frame = 'cat_sleep';
-      cat.dir = cat.x > (X0 + X1) / 2 ? 1 : -1;   // curl up with her body towards the middle, so she stays on the floor
       if (now > cat.until) catMode('walk', 6000 + Math.random() * 5000);
     } else if (cat.mode === 'sit') {
-      cat.frame = 'cat_front';
+      cat.frame = cat.step < 40 ? 'cat_sit34' : 'cat_sit';
       if (now > cat.until) catMode('walk', 4000 + Math.random() * 4000);
     } else if (cat.mode === 'walk' || cat.mode === 'chase') {
-      var speed = cat.mode === 'chase' ? 1.4 : .55, d = cat.target - cat.x;
-      if (Math.abs(d) > speed) { cat.dir = d > 0 ? 1 : -1; cat.x += cat.dir * speed; cat.frame = (Math.floor(cat.step / 3) % 2) ? 'cat_crouchB' : 'cat_crouchA'; }
-      else { cat.frame = cat.mode === 'chase' ? 'cat_front' : 'cat_sit'; if (cat.mode === 'walk' && Math.random() < .08) cat.target = X0 + Math.random() * (X1 - X0); }
+      var speed = cat.mode === 'chase' ? 1.4 : .5, d = cat.target - cat.x;
+      if (Math.abs(d) > speed) { cat.dir = d > 0 ? 1 : -1; cat.x += cat.dir * speed; cat.frame = (Math.floor(cat.step / 3) % 2) ? 'cat_walkB' : 'cat_walkA'; }
+      else { cat.frame = cat.mode === 'chase' ? 'cat_sit' : 'cat_sit34'; if (cat.mode === 'walk' && Math.random() < .06) cat.target = X0 + Math.random() * (X1 - X0); }
       if (cat.mode === 'walk') {
         var room = cat.dir > 0 ? X1 - cat.x : cat.x - X0;
         if (now > cat.until) catMode(Math.random() < .5 ? 'sleep' : 'sit', 5000 + Math.random() * 6000);
-        else if (room > 24 && Math.random() < 1 / 70) { cat.mode = 'jump'; cat.step = 0; cat.jx = cat.x; }   // a hop every ~8s
+        else if (room > 22 && Math.abs(d) > speed && Math.random() < 1 / 70) { cat.mode = 'jump'; cat.step = 0; cat.jx = cat.x; }   // a hop every ~8s
       }
     } else if (cat.mode === 'jump') {
-      // the jump from the gif: crouch, leap, land 15 pixels further on
-      cat.frame = JUMP[Math.min(cat.step - 1, JUMP.length - 1)];
-      if (cat.step >= JUMP.length) { cat.x = cat.jx + 15 * CS * cat.dir; cat.target = cat.x; cat.frame = 'cat_crouchA'; cat.mode = 'walk'; cat.step = 0; }
+      // a little hop: up in an arc and 16 pixels further on
+      var t = Math.min(1, cat.step / 10);
+      cat.frame = 'cat_walkB';
+      cat.x = cat.jx + 16 * t * cat.dir; cat.jy = Math.sin(Math.PI * t) * 12;
+      if (t >= 1) { cat.jy = 0; cat.target = cat.x; cat.frame = 'cat_walkA'; cat.mode = 'walk'; cat.step = 0; }
     } else if (cat.mode === 'eat') {
       cat.frame = (Math.floor(cat.step / 2) % 2) ? 'cat_chewC' : 'cat_chewO';   // 4 chews
       if (cat.step >= 16) { catMode('happy', 1700); $('shop-cat').classList.remove('happy'); void $('shop-cat').offsetWidth; $('shop-cat').classList.add('happy'); }
@@ -194,9 +195,9 @@
     tabs.innerHTML = FoodArt.cats.map(function (c) {
       return '<button type="button" data-shelf="' + c.id + '" style="--tab:' + c.color + '"' + (c.id === shelf ? ' class="on"' : '') + '>' + esc(SHORT[c.id] || c.name) + '</button>';
     }).join('');
-    var cat = FoodArt.cats.filter(function (c) { return c.id === shelf; })[0] || FoodArt.cats[0];
-    var coin = coinHtml(), pno = FoodArt.cats.indexOf(cat) + 1;
-    list.innerHTML = '<div class="shop-page-head" style="--tab:' + cat.color + '">' + esc(cat.name) + '</div><div class="shop-dishes">' +
+    var pg = FoodArt.cats.filter(function (c) { return c.id === shelf; })[0] || FoodArt.cats[0];
+    var coin = coinHtml(), pno = FoodArt.cats.indexOf(pg) + 1;
+    list.innerHTML = '<div class="shop-page-head" style="--tab:' + pg.color + '">' + esc(pg.name) + '</div><div class="shop-dishes">' +
       GOODS.filter(function (g) { return g[3] === shelf; }).map(function (g) {
         var n = cart[g[0]] || 0;
         return '<button type="button" class="shop-dish' + (n ? ' on' : '') + '" data-add="' + g[0] + '" aria-label="Add ' + esc(g[1]) + '"><img src="' + pic(g[0]) + '" alt="">' +
@@ -261,7 +262,7 @@
     document.body.appendChild(g);
     b.classList.add('dragging');
     drag = { key: b.dataset.food, el: b, ghost: g, x0: e.clientX, y0: e.clientY };
-    if (cat.mode === 'jump') cat.x = cat.jx;
+    if (cat.mode === 'jump') cat.jy = 0;
     if (cat.mode === 'sleep' || cat.mode === 'walk' || cat.mode === 'sit' || cat.mode === 'jump') catMode('chase');
     cat.target = floorX(e.clientX);
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
