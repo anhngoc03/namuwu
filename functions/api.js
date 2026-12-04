@@ -1632,7 +1632,7 @@ async function pushToAll_(env, payload) {
   return sent;
 }
 async function sendTestPush(env) {
-  const sent = await pushToAll_(env, { title: 'Henlo ✿', body: 'Reminders work on this device (๑ᵔ⌔ᵔ๑)', tag: 'test', url: '/personal' });
+  const sent = await pushToAll_(env, { title: 'Namuwu ✿', body: 'Reminders work on this device (๑ᵔ⌔ᵔ๑)', tag: 'test', url: '/' });
   return { sent };
 }
 
@@ -1714,7 +1714,7 @@ async function runReminders(env) {
     const items = await reminderItems_(env, j.day, cfg, j.late);
     if (!items.length) { done.push({ key: j.key, sent: 0, empty: true }); continue; }
     const sent = await pushToAll_(env, {
-      title: j.title + ' · ' + items.length, body: reminderBody_(items, cfg, j.what), tag: j.tag, url: '/personal'
+      title: j.title + ' · ' + items.length, body: reminderBody_(items, cfg, j.what), tag: j.tag, url: '/'
     });
     done.push({ key: j.key, sent });
   }
