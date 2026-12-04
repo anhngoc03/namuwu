@@ -89,68 +89,95 @@ def seller(eyes='open', mouth='smile'):
     return g
 OUT['seller']=seller().out(); OUT['sellerBlink']=seller('closed').out(); OUT['sellerTalk']=seller(mouth='open').out()
 
-# ---------- stall: awning + posts ----------
+# ---------- the stall: a wooden market counter (beam with leaves + lights, a FRESH sign, crates of produce) ----------
+OLW='#4a2a22'; WL='#d39a68'; WM='#b07650'; WD='#8a5638'; CR='#f3e3c8'
+def outlined(g2,col=OLW):
+    g2.outline(col); return g2
+def fruit(g,cx,cy,r,base,hi,lo,ol):
+    for y in range(int(cy-r-1),int(cy+r+2)):
+        for x in range(int(cx-r-1),int(cx+r+2)):
+            d=math.hypot(x+.5-cx,y+.5-cy)
+            if d<=r+.6: g.set(x,y,ol)
+    for y in range(int(cy-r-1),int(cy+r+2)):
+        for x in range(int(cx-r-1),int(cx+r+2)):
+            d=math.hypot(x+.5-cx,y+.5-cy)
+            if d<=r-.4:
+                c=base
+                if (x+.5-cx)+(y+.5-cy)>r*.55: c=lo
+                g.set(x,y,c)
+    g.set(int(cx-r*.45),int(cy-r*.45),hi)
+def crate(g,x,y,w,h,front=True):
+    g.rect(x,y,w,h,OLW); g.rect(x+1,y+1,w-2,h-2,WM)
+    for yy in range(y+1,y+h-1,3): 
+        for xx in range(x+1,x+w-1): g.set(xx,yy,WL)
+    for yy in range(y+3,y+h-1,3):
+        for xx in range(x+1,x+w-1): g.set(xx,yy,WD)
+    g.rect(x+1,y+1,1,h-2,WD); g.rect(x+w-2,y+1,1,h-2,WD)
+FONT={'F':['111','100','110','100','100'],'R':['110','101','110','101','101'],'E':['111','100','110','100','111'],'S':['011','100','010','001','110'],'H':['101','101','111','101','101']}
 W=112
+# top beam with garland and little lights
 g=G(W,22)
-for x in range(W):
-    col='#e8665a' if (x//8)%2==0 else '#fff3e0'
-    for y in range(0,14): g.set(x,y,col)
-    k=x%8; dip=round(math.sqrt(max(0,16-(k-3.5)**2)))
-    for y in range(14,14+dip): g.set(x,y,col)
-g.shade(.25,.15); g.outline('#5a3424')
-for x in range(W): g.set(x,0,'#5a3424')
+g.rect(0,2,W,6,OLW); g.rect(0,3,W,4,WM)
+for x in range(W): g.set(x,3,WL); g.set(x,6,WD)
+for x in range(0,W,14): g.set(x,4,WD); g.set(x,5,WD)
+for x in range(W):   # leaves hanging in a soft wave
+    yb=8+round(2*math.sin(x/7.0))
+    for y in range(7,yb+1): g.set(x,y,'#6f8f4a' if (x+y)%3 else '#8fae5a')
+    if x%3==0: g.set(x,yb+1,'#55703a')
+for x in range(5,W,11):
+    yb=8+round(2*math.sin(x/7.0)); g.set(x,yb+2,'#3d2a20'); g.set(x,yb+3,'#ffe08a'); g.set(x,yb+4,'#ffc85a'); g.set(x-1,yb+3,'#fff4c8')
+# FRESH sign hanging off the beam
+sx,sy=40,11
+for y in (8,9,10): g.set(sx+4,y,'#3d2a20'); g.set(sx+28,y,'#3d2a20')
+g.rect(sx,sy,33,10,OLW); g.rect(sx+1,sy+1,31,8,'#c9605a'); g.rect(sx+1,sy+1,31,1,'#e07f72'); g.rect(sx+1,sy+8,31,1,'#a84a48')
+for i,ch in enumerate('FRESH'):
+    for yy,row in enumerate(FONT[ch]):
+        for xx,c in enumerate(row):
+            if c=='1': g.set(sx+5+i*5+xx,sy+3+yy-1,CR)
 OUT['awning']=g.out()
-g=G(6,60); g.rect(1,0,4,60,'#b07a4e'); g.shade(.3,.2); g.outline('#5a3424'); OUT['post']=g.out()
+g=G(6,60); g.rect(1,0,4,60,WM); g.rect(1,0,1,60,WL); g.rect(4,0,1,60,WD); g.outline(OLW); OUT['post']=g.out()
 
-# ---------- counter with baskets ----------
-W=112; Hh=40
-g=G(W,Hh)
-g.rect(0,15,W,4,'#d39a63')             # top plank
-g.rect(2,19,W-4,21,'#b37848')           # front
-for x in range(2,W-2,9): 
-    for y in range(19,40): g.set(x,y,'#9a6338')
-for x in range(W): g.set(x,18,'#a86e3f')
-c=G(W,Hh); c.p=[r[:] for r in g.p]
-c.shade(.3,.15); c.outline('#5a3424')
-g=c
-def basket(ox,kind):
-    b=G(20,16)
-    # produce mound
-    if kind=='tomato':
-        for cx,cy in [(5,6),(10,5),(15,6),(7.5,3),(12.5,3)]:
-            b.ell(cx,cy,2.8,2.6,'#e8483c'); b.set(int(cx),int(cy-2.5),'#4f9a3c')
-    elif kind=='orange':
-        for cx,cy in [(5,6),(10,5),(15,6),(7.5,3),(12.5,3)]: b.ell(cx,cy,2.8,2.7,'#ffa63a')
-    elif kind=='apple':
-        for cx,cy in [(5,6),(10,5),(15,6),(7.5,3),(12.5,3)]:
-            b.ell(cx,cy,2.8,2.6,'#9fd46a'); b.set(int(cx),int(cy-2.5),'#7a4a30')
+# the counter: produce on top, crates in the front
+Hh=40; g=G(W,Hh)
+g.rect(0,15,W,4,OLW); g.rect(1,16,W-2,2,WL); g.rect(1,17,W-2,1,WM)        # top plank
+g.rect(2,19,W-4,21,OLW); g.rect(3,19,W-6,21,WD)                          # body
+# three crates in the front with potatoes, carrots, cabbages
+for i,kind in enumerate(['potato','carrot','cabbage','potato2']):
+    x=4+i*27; crate(g,x,24,25,15)
+    g.rect(x+2,20,21,5,'#2f1f1a')
+    if kind.startswith('potato'):
+        for j,(cx,cy) in enumerate([(x+5,23),(x+10,22.5),(x+15,23),(x+20,22.5),(x+7.5,21),(x+13,20.5),(x+18,21)]):
+            fruit(g,cx,cy,2.3,'#c99a5f','#e6c08a','#9a6e3e','#5a3a24')
+            g.set(int(cx),int(cy),'#8a5e34')
     elif kind=='carrot':
-        for x0 in (4,8,12,16):
-            for y in range(2,9):
-                w=max(0,(y-2)//3)
-                for x in range(x0-w,x0+w+1): b.set(x,10-y+1,'#ff8a3a')
-            b.set(x0,1,'#5fae4a'); b.set(x0-1,0,'#5fae4a'); b.set(x0+1,0,'#5fae4a')
-    elif kind=='cabbage':
-        b.ell(10,5,7.5,5,'#8fd06a'); b.ell(10,5,4.5,3,'#b6e38f')
-        for y in range(1,9): b.set(10,y,'#6fb04f')
-    elif kind=='banana':
-        for i,(cx) in enumerate((6,10,14)):
-            for t in range(9):
-                x=cx-4+t; y=7-round(3*math.sin(t/8*math.pi))
-                b.set(x,y,'#ffe15a'); b.set(x,y+1,'#f2c43a')
-            b.set(cx+4,4,'#6b4a2e')
-    b.shade(.35,.18)
-    # basket body
-    for y in range(9,16):
-        t=(y-9)/6; x0=round(1+t*2); x1=round(18-t*2)
-        for x in range(x0,x1+1): b.set(x,y,'#c58f55' if (x+y)%3 else '#a7723e')
-    for x in range(0,20): b.set(x,9,'#d9a76a')
-    b.outline(None,.55)
-    for y in range(16):
-        for x in range(20):
-            if b.get(x,y): g.set(ox+x,y,b.get(x,y))
-for i,k in enumerate(['tomato','carrot','apple','cabbage','orange','banana']):
-    basket(i*18+2,k)
+        for j,x0 in enumerate(range(x+3,x+23,4)):
+            for t in range(6):
+                w=1 if t<4 else 0
+                for xx in range(x0-w,x0+w+1): g.set(xx,24-t,'#f0873a' if xx!=x0+w else '#c9652a')
+            g.set(x0,17,'#5fae4a'); g.set(x0-1,16,'#5fae4a'); g.set(x0+1,16,'#7fc46a'); g.set(x0,18,'#4f9a3c')
+    else:
+        for cx in (x+6,x+12.5,x+19):
+            fruit(g,cx,21.5,3.4,'#8fd06a','#c6eea0','#5fa04a','#2f5a2a'); g.set(int(cx),21,'#5fa04a'); g.set(int(cx),22,'#5fa04a')
+# on top: grapes, oranges, apples in small crates, two bottles and a price board
+def topcrate(x,w): crate(g,x,9,w,7)
+topcrate(3,22)
+for cx,cy in [(7,7),(10,6),(13,7),(16,6),(19,7),(8.5,4.5),(11.5,4),(14.5,4.5),(17.5,4),(10,2.5),(13,2),(16,2.5)]:
+    fruit(g,cx,cy,1.3,'#7a4ab0','#b08ae0','#55308a','#2e1a4a')
+g.set(13,0,'#5fae4a'); g.set(14,0,'#4f9a3c')
+topcrate(27,24)
+for cx,cy in [(31,6.5),(36,6),(41,6),(46,6.5),(33.5,3),(38.5,2.6),(43.5,3)]:
+    fruit(g,cx,cy,2.4,'#ffa63a','#ffd28a','#e0802a','#8a4a1a'); g.set(int(cx),int(cy-2),'#5fae4a')
+# bottles
+for bx,col,lab in [(92,'#d9a05a','#f3e3c8')]:
+    g.rect(bx,1,3,3,OLW); g.rect(bx+1,0,1,4,'#3d2a20')
+    g.rect(bx-1,4,5,12,OLW); g.rect(bx,5,3,10,col); g.rect(bx,9,3,3,lab); g.set(bx,6,'#ffffff')
+topcrate(64,26)
+for cx,cy in [(68,6.5),(73,6),(78,6),(83,6.5),(70.5,3),(75.5,2.6),(80.5,3)]:
+    fruit(g,cx,cy,2.4,'#e8483c','#ff9a8a','#b8302a','#6a1a1a'); g.set(int(cx),int(cy-2.6),'#7a4a30'); g.set(int(cx)+1,int(cy-3),'#5fae4a')
+# little chalk price board
+g.rect(97,4,14,12,OLW); g.rect(98,5,12,10,'#3a4a40'); g.rect(98,5,12,1,'#55665a')
+for y in (8,11):
+    for x in range(100,108,2): g.set(x,y,'#e8e8dc')
 OUT['counter']=g.out()
 
 # ---------- the cat: see catframes.py ----------
