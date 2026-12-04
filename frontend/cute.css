@@ -98,8 +98,9 @@ body{ position:relative; min-height:100vh; font-family:'Nunito',system-ui,sans-s
 /* ---------- the fabric band ---------- */
 .nm-band{ position:absolute; top:0; left:0; right:0; height:var(--band-h); overflow:hidden; z-index:4; pointer-events:none; }
 .nm-band canvas{ display:block; image-rendering:pixelated; }
-body.nm-home{ --band-h:124px; }
-@media (max-width:420px){ body.nm-home{ --band-h:112px; } }
+/* the same tall band on every page */
+body{ --band-h:124px; }
+@media (max-width:420px){ body{ --band-h:112px; } }
 .nm-brand{
   position:absolute; top:0; left:0; right:0; height:calc(var(--band-h) - 14px); margin:0;
   display:none; align-items:center; justify-content:center;
@@ -109,7 +110,7 @@ body.nm-home{ --band-h:124px; }
 .nm-brand span{ display:inline-block; transform:translateY(4px); }
 body.nm-home .nm-brand{ display:flex; }
 .nm-back{
-  position:absolute; left:12px; top:10px; pointer-events:auto; display:none;
+  position:absolute; left:12px; top:calc((var(--band-h) - 56px) / 2); pointer-events:auto; display:none;
   width:42px; height:42px; border-radius:50%; cursor:pointer; padding:0 0 3px;
   font:800 26px/1 'Nunito',sans-serif; color:var(--ink);
   background:var(--surface); border:2.5px solid var(--edge); box-shadow:none;

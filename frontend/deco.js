@@ -268,8 +268,8 @@
   function placeStickers(f, cssW, cssH) {
     var layer = document.getElementById('nm-stickers'); if (!layer) return;
     var home = cur === 'home', R = rnd(hash(cur + Math.round(cssW / 40)));
-    var size = home ? 46 : 36, n = Math.max(2, Math.min(home ? 6 : 5, Math.round(cssW / (home ? 210 : 230))));
-    var avoid = home ? [cssW / 2 - Math.min(cssW * .3, 170), cssW / 2 + Math.min(cssW * .3, 170)] : [0, 64];
+    var size = 46, n = Math.max(2, Math.min(6, Math.round(cssW / 210)));
+    var avoid = home ? [cssW / 2 - Math.min(cssW * .3, 170), cssW / 2 + Math.min(cssW * .3, 170)] : [0, 70];
     // one sticker per slot across the free width, nudged a bit inside its slot
     var free = home ? [[0, avoid[0]], [avoid[1], cssW]] : [[avoid[1], cssW]];
     var spots = [];
@@ -280,7 +280,7 @@
     var list = f.stick, last = '';
     layer.innerHTML = spots.map(function (x) {
       var name; do { name = list[Math.floor(R() * list.length)]; } while (name === last && list.length > 1); last = name;
-      var ic = icon(name, home ? (R() < .5 ? 2 : 2.4) : 1.8, true), sz = ic.w;
+      var ic = icon(name, R() < .5 ? 2 : 2.4, true), sz = ic.w;
       var y = Math.round(4 + R() * Math.max(2, cssH - ic.h - 22)), rot = Math.round(R() * 12 - 6);
       x = Math.max(2, Math.min(cssW - sz - 2, x));
       return '<img src="' + ic.url + '" alt="" style="left:' + Math.round(x) + 'px;top:' + y + 'px;width:' + ic.w + 'px;height:' + ic.h + 'px;transform:rotate(' + rot + 'deg)">';
