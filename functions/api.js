@@ -59,6 +59,7 @@ function isPersonalAction_(action) {
   if (/Work/.test(action)) return action !== 'getWorkHomeSummary';   // Home chỉ được xem con số
   if (/Post|Calendar/.test(action)) return true;
   if (action === 'saveHomeProfile' || action === 'saveHomePalette') return true;
+  if (action === 'getShopState' || action === 'saveShopState') return true;   // your coins; guests keep theirs in the tab
   if (action === 'saveVillageNames') return true;      // anyone sees the names, only you change them
   if (/Push|Reminder/.test(action)) return action !== 'runReminders';
   if (/Study/.test(action)) return true;
@@ -1427,7 +1428,27 @@ async function saveHomePalette(env, [palette]) {
   return { palette: palette };
 }
 
+/* ---- Shop: your coins + the bag of food you bought (app_settings 'shop'). Guests keep theirs in the tab only. ---- */
+const SHOP_START_COINS_ = 100;
+async function getShopState(env) {
+  const rows = await sb(env, 'app_settings?key=eq.shop&select=value').catch(() => []);
+  const v = rows.length && rows[0].value ? rows[0].value : {};
+  return { coins: Number.isFinite(v.coins) ? v.coins : SHOP_START_COINS_, bag: v.bag && typeof v.bag === 'object' ? v.bag : {} };
+}
+async function saveShopState(env, [coins, bag]) {
+  coins = Math.max(0, Math.min(1e7, Math.floor(Number(coins) || 0)));
+  const clean = {};
+  Object.keys(bag && typeof bag === 'object' ? bag : {}).slice(0, 200).forEach(function (k) {
+    const n = Math.floor(Number(bag[k]) || 0);
+    if (/^[a-z0-9-]{1,40}$/.test(k) && n > 0) clean[k] = Math.min(n, 999);
+  });
+  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'shop', value: { coins: coins, bag: clean } }]), prefer: 'resolution=merge-duplicates,return=minimal' });
+  return { coins: coins, bag: clean };
+}
+
 const ACTIONS = {
+  getShopState,
+  saveShopState,
   saveHomePalette,
   emailLogin,
   getHomeProfile,

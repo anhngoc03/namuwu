@@ -1203,6 +1203,7 @@ function memoryFlip(idx) {
 function memoryOnWin() {
   memoryStopTimer();
   memoryPlaySfx('complete');
+  if (window.NamuCoins) NamuCoins.earn(100);
   var isRecord = memoryBestTime === null || memoryElapsedSeconds < memoryBestTime;
   if (isRecord) setTimeout(function () { memoryPlaySfx('newRecord'); }, 260);
   document.getElementById('memory-result-time').textContent = memoryFormatTime(memoryElapsedSeconds);
@@ -1279,6 +1280,7 @@ var mochiPipeWidth = 60, mochiPipeGap = 165, mochiPipeSpeed = 2.6, mochiSpawnDis
 var mochiPipes = [];
 var mochiDistanceSinceSpawn = 0;
 var mochiScore = 0;
+var mochiCoins_ = 0;   // coins earned this round (+10 per pillar)
 var mochiBest = 0;
 var mochiScoreSaved = false;
 var mochiRAF = null;
@@ -1378,6 +1380,7 @@ function mochiResetState() {
   mochiPipes = [];
   mochiDistanceSinceSpawn = 0;
   mochiScore = 0;
+  mochiCoins_ = 0;
   document.getElementById('mochi-score').textContent = '0';
   document.getElementById('mochi-best').textContent = mochiBest;
 }
@@ -1427,6 +1430,7 @@ function mochiUpdate(dt) {
     if (!p.passed && p.x + mochiPipeWidth < mochiBird.x - mochiBird.r) {
       p.passed = true;
       mochiScore++;
+      mochiCoins_ += 10;
       document.getElementById('mochi-score').textContent = mochiScore;
       mochiPlaySfx('ding');
     }
@@ -1620,6 +1624,8 @@ function mochiDraw() {
 
 function mochiGameOver() {
   mochiState = 'gameover';
+  if (mochiCoins_ && window.NamuCoins) NamuCoins.earn(mochiCoins_);   // +10 a pillar, paid when the round ends
+  mochiCoins_ = 0;
   cancelAnimationFrame(mochiRAF);
   mochiStopMusic();
   mochiPlaySfx('bonk');
@@ -3846,6 +3852,7 @@ function msGameOver(won) {
   msStopTimer();
   if (won) {
     msPlaySfx('win');
+    if (window.NamuCoins) NamuCoins.earn({ easy: 100, normal: 150, hard: 200 }[msDifficulty] || 100);
     document.getElementById('ms-win-time').textContent = msFormatTime(msElapsedSeconds);
     document.getElementById('ms-player-name').value = '';
     msScoreSaved = false;

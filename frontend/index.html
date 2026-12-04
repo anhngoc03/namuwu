@@ -10,11 +10,11 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#765044">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=55">
-  <link rel="stylesheet" href="/cute.css?v=55">
-  <script src="/theme.js?v=55"></script>
+  <link rel="stylesheet" href="/style.css?v=56">
+  <link rel="stylesheet" href="/cute.css?v=56">
+  <script src="/theme.js?v=56"></script>
 </head>
 <body>
   <!-- the starry background: drifts slowly, seen through a soft veil (cute.css) -->
@@ -367,18 +367,34 @@
         <div class="study-main" id="health-main"></div>
       </div>
 
-      <!-- -------- CORNER SHOP (store.js) -------- -->
+      <!-- -------- SHOP (store.js + shopart.js): a market stall, coins from games, a hungry cat -------- -->
       <div id="store-view" class="app-view" style="display:none;">
-        <div class="store-head">
+        <div class="shop-top">
           <h2 class="page-title">Shop</h2>
-          <button type="button" class="store-cart-btn" id="store-cart-btn" aria-label="Basket"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.6" fill="currentColor"/><circle cx="17" cy="20" r="1.6" fill="currentColor"/></svg><span id="store-count" class="store-count" style="display:none">0</span></button>
+          <div class="shop-wallet" id="shop-wallet" title="Coins"><i class="shop-ic" data-art="coin"></i><b id="shop-coins">100</b></div>
+          <button type="button" class="shop-icbtn" id="store-cart-btn" aria-label="Basket"><i class="shop-ic" data-art="cart"></i><span id="store-count" class="shop-count" hidden>0</span></button>
+          <button type="button" class="shop-icbtn" id="shop-bag-btn" aria-label="Your bag" hidden><i class="shop-ic" data-art="bag"></i><span id="shop-bag-count" class="shop-count">0</span></button>
         </div>
-        <div class="store-counter">
-          <div class="store-say" id="store-say">Hello! Welcome in.</div>
-          <img class="store-cashier" src="/images/cats.webp" alt="" draggable="false">
-          <div class="store-till"></div>
+        <div class="shop-main">
+          <div class="shop-left">
+            <div class="shop-stall" id="shop-stall">
+              <img class="shop-awning" data-art="awning" alt="" draggable="false">
+              <img class="shop-post l" data-art="post" alt="" draggable="false"><img class="shop-post r" data-art="post" alt="" draggable="false">
+              <img class="shop-seller" id="shop-seller" alt="" draggable="false">
+              <div class="shop-bubble" id="store-say" hidden></div>
+              <img class="shop-counter" data-art="counter" alt="" draggable="false">
+              <div class="shop-floor" id="shop-floor">
+                <div class="shop-cat" id="shop-cat"><img id="shop-cat-img" alt="" draggable="false"><span class="shop-zz">z<small>z</small></span><img class="shop-heart" data-art="heart" alt=""></div>
+              </div>
+            </div>
+            <p class="shop-hint">Win games to earn coins ✿</p>
+          </div>
+          <div class="shop-side">
+            <div class="shop-side-head"><b id="shop-side-title">Menu</b><button type="button" class="shop-link" id="shop-side-back" hidden>← Menu</button></div>
+            <div class="store-tabs" id="store-tabs"></div>
+            <div class="shop-list" id="store-goods"></div>
+          </div>
         </div>
-        <button type="button" class="pill-btn store-shelf-btn" id="store-shelf-btn">Shelves</button>
       </div>
 
 
@@ -1269,20 +1285,12 @@
   <!-- ================= MODAL: Game Center (three games in one building) ================= -->
 
   <!-- ================= MODAL: Village › settings (⚙, after the password) ================= -->
-  <div id="store-shelf-modal" class="modal-overlay">
-    <div class="modal-box store-box">
-      <div class="modal-header"><h3>Shelves</h3><button id="store-shelf-close" class="modal-close">✕</button></div>
-      <div class="store-tabs" id="store-tabs"></div>
-      <div class="store-goods" id="store-goods"></div>
-      <div class="modal-actions"><button class="pill-btn" id="store-to-cart">See basket</button></div>
-    </div>
-  </div>
   <div id="store-cart-modal" class="modal-overlay">
     <div class="modal-box store-box">
       <div class="modal-header"><h3>Basket</h3><button id="store-cart-close" class="modal-close">✕</button></div>
       <div class="store-lines" id="store-lines"></div>
-      <div class="store-totalrow"><span>Total</span><b id="store-total">0đ</b></div>
-      <div class="modal-actions"><button class="pill-btn store-ghost" id="store-clear">Empty</button><button class="pill-btn" id="store-pay">Pay at the till</button></div>
+      <div class="store-totalrow"><span>Total</span><b><i class="shop-ic sm" data-art="coin"></i><span id="store-total">0</span></b></div>
+      <div class="modal-actions"><button class="pill-btn store-ghost" id="store-clear">Empty</button><button class="pill-btn" id="store-pay">Pay</button></div>
     </div>
   </div>
   <div id="nm-logout-modal" class="modal-overlay">
@@ -1694,21 +1702,22 @@
   </div>
 
 
-  <script src="/qrcode.min.js?v=55"></script>
-  <script src="/gas-bridge.js?v=55"></script>
-  <script src="/converter.js?v=55"></script>
-  <script src="/deco.js?v=55"></script>
-  <script src="/app.js?v=55"></script>
-  <script src="/work.js?v=55"></script>
-  <script src="/posts.js?v=55"></script>
-  <script src="/calendar.js?v=55"></script>
-  <script src="/foodart.js?v=55"></script>
-  <script src="/love.js?v=55"></script>
-  <script src="/lovefund.js?v=55"></script>
-  <script src="/houses.js?v=55"></script>
-  <script src="/store.js?v=55"></script>
-  <script src="/yearbudget.js?v=55"></script>
-  <script src="/home.js?v=55"></script>
-  <script src="/enter-confirm.js?v=55"></script>
+  <script src="/qrcode.min.js?v=56"></script>
+  <script src="/gas-bridge.js?v=56"></script>
+  <script src="/converter.js?v=56"></script>
+  <script src="/deco.js?v=56"></script>
+  <script src="/app.js?v=56"></script>
+  <script src="/work.js?v=56"></script>
+  <script src="/posts.js?v=56"></script>
+  <script src="/calendar.js?v=56"></script>
+  <script src="/foodart.js?v=56"></script>
+  <script src="/love.js?v=56"></script>
+  <script src="/lovefund.js?v=56"></script>
+  <script src="/houses.js?v=56"></script>
+  <script src="/shopart.js?v=56"></script>
+  <script src="/store.js?v=56"></script>
+  <script src="/yearbudget.js?v=56"></script>
+  <script src="/home.js?v=56"></script>
+  <script src="/enter-confirm.js?v=56"></script>
 </body>
 </html>

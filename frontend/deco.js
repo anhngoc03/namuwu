@@ -148,19 +148,63 @@
     return { w: w, h: rows.length, at: function (x, y) { var ch = (rows[y] || '')[x]; return ch && ch !== '.' ? ch : null; } };
   }
 
-  // paints one sticker into ImageData-like pixel setter: shadow, white outline, then the art
-  function stamp(px, W, H, name, x0, y0, flip) {
-    var s = sprite(name);
-    var on = function (x, y) { if (x < 0 || y < 0 || x >= s.w || y >= s.h) return null; return s.at(flip ? s.w - 1 - x : x, y); };
-    var edge = function (x, y) {
-      if (on(x, y)) return true;
-      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (on(x + dx, y + dy)) return true;
-      return false;
+  // Pixel art in the "coin" style: each sprite is drawn at 2× with a thin outline tinted from the colour it
+  // wraps (warm dark, never black), a light rim on the top-left and a darker rim on the bottom-right.
+  function dark(c, t) { return mix(c, [74, 30, 34], t); }
+  function light(c, t) { return mix(c, [255, 255, 246], t); }
+  var shadeCache = {};
+  function shade(name) {
+    if (shadeCache[name]) return shadeCache[name];
+    var s = sprite(name), W = s.w * 2, H = s.h * 2, out = [];
+    var cell = function (x, y) { return (x < 0 || y < 0 || x >= s.w || y >= s.h) ? null : s.at(x, y); };
+    var isFill = function (ch) { return ch && ch !== 'o' && ch !== 'k'; };
+    var fillNear = function (cx, cy) {   // the colour an outline cell wraps: most common fill around it
+      var cnt = {}, best = null, bn = 0;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var ch = cell(cx + dx, cy + dy); if (!isFill(ch) || ch === 'h' || ch === 'w') continue;
+        cnt[ch] = (cnt[ch] || 0) + 1; if (cnt[ch] > bn) { bn = cnt[ch]; best = ch; }
+      }
+      return best ? hex(PAL[best]) : null;
     };
-    var x, y;
-    for (y = -1; y <= s.h + 1; y++) for (x = -1; x <= s.w; x++) if (edge(x, y - 1)) px(x0 + x, y0 + y, [70, 40, 30], .28);   // shadow, 1 down
-    for (y = -1; y <= s.h; y++) for (x = -1; x <= s.w; x++) if (edge(x, y)) px(x0 + x, y0 + y, [255, 253, 246], 1);
-    for (y = 0; y < s.h; y++) for (x = 0; x < s.w; x++) { var ch = on(x, y); if (ch) px(x0 + x, y0 + y, hex(PAL[ch] || '#000000'), 1); }
+    var x, y, ch, cx, cy;
+    // 1) colour every sub-pixel; outline cells that face the outside keep only their outer half as line
+    var kind = [];   // 0 empty, 1 line, 2 fill
+    for (y = 0; y < H; y++) { out[y] = []; kind[y] = []; for (x = 0; x < W; x++) {
+      cx = x >> 1; cy = y >> 1; ch = cell(cx, cy);
+      if (!ch) { out[y][x] = null; kind[y][x] = 0; continue; }
+      if (ch === 'o' || ch === 'k') {
+        var f = fillNear(cx, cy);
+        var sx = x - cx * 2 ? 1 : -1, sy = y - cy * 2 ? 1 : -1;   // which way this half points
+        var outside = !cell(cx + sx, cy) || !cell(cx, cy + sy) || !cell(cx + sx, cy + sy);
+        if (f && !outside && ch === 'o') { out[y][x] = f; kind[y][x] = 2; }
+        else { out[y][x] = f ? dark(f, .62) : hex('#6b3a34'); kind[y][x] = 1; }
+        continue;
+      }
+      var base = hex(PAL[ch] || '#000000');
+      if (ch === 'h') { var fh = fillNear(cx, cy); base = fh ? light(fh, .75) : [255, 255, 246]; }
+      out[y][x] = base; kind[y][x] = 2;
+    } }
+    // 2) rims: light where the outline is up/left, shade where it is down/right
+    var edgeAt = function (x, y) { return x < 0 || y < 0 || x >= W || y >= H || kind[y][x] !== 2; };
+    var res = out.map(function (r) { return r.slice(); });
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      if (kind[y][x] !== 2) continue;
+      if (edgeAt(x - 1, y) || edgeAt(x, y - 1)) res[y][x] = light(out[y][x], .42);
+      else if (edgeAt(x + 1, y) || edgeAt(x, y + 1)) res[y][x] = dark(out[y][x], .22);
+      else if (edgeAt(x + 2, y + 1) || edgeAt(x + 1, y + 2)) res[y][x] = dark(out[y][x], .1);
+    }
+    return (shadeCache[name] = { w: W, h: H, at: function (x, y) { return res[y] ? res[y][x] : null; } });
+  }
+
+  // paints one sprite into a pixel setter; edge = a 1-pixel white die-cut edge around it (band stickers)
+  function stamp(px, W, H, name, x0, y0, edge) {
+    var s = shade(name), x, y;
+    if (edge) for (y = -1; y <= s.h; y++) for (x = -1; x <= s.w; x++) {
+      var near = false;
+      for (var dy = -1; dy <= 1 && !near; dy++) for (var dx = -1; dx <= 1; dx++) if (s.at(x + dx, y + dy)) { near = true; break; }
+      if (near) px(x0 + x, y0 + y, [255, 253, 246], 1);
+    }
+    for (y = 0; y < s.h; y++) for (x = 0; x < s.w; x++) { var c = s.at(x, y); if (c) px(x0 + x, y0 + y, c, 1); }
   }
 
   /* ---------- the band ---------- */
@@ -236,25 +280,25 @@
     var list = f.stick, last = '';
     layer.innerHTML = spots.map(function (x) {
       var name; do { name = list[Math.floor(R() * list.length)]; } while (name === last && list.length > 1); last = name;
-      var sz = Math.round(size * (.82 + R() * .3)), y = Math.round(4 + R() * Math.max(2, cssH - sz - 22)), rot = Math.round(R() * 36 - 18);
+      var ic = icon(name, home ? (R() < .5 ? 2 : 2.4) : 1.8, true), sz = ic.w;
+      var y = Math.round(4 + R() * Math.max(2, cssH - ic.h - 22)), rot = Math.round(R() * 12 - 6);
       x = Math.max(2, Math.min(cssW - sz - 2, x));
-      return '<img src="' + stickerUrl(name) + '" alt="" style="left:' + Math.round(x) + 'px;top:' + y + 'px;width:' + sz + 'px;height:' + sz + 'px;transform:rotate(' + rot + 'deg)">';
+      return '<img src="' + ic.url + '" alt="" style="left:' + Math.round(x) + 'px;top:' + y + 'px;width:' + ic.w + 'px;height:' + ic.h + 'px;transform:rotate(' + rot + 'deg)">';
     }).join('');
   }
   // a sticker as a small picture (for cards, icons): data URL, crisp at this screen's pixel ratio
   var iconCache = {};
-  function icon(name, unit) {
-    var dpr = window.devicePixelRatio || 1, u = Math.max(1, Math.round((unit || 3) * dpr)), k = name + u;
+  function icon(name, unit, edge) {
+    var dpr = window.devicePixelRatio || 1, u = Math.max(1, Math.round((unit || 2) * dpr)), k = name + u + (edge ? 'e' : '');
     if (iconCache[k]) return iconCache[k];
-    var s = sprite(name), W = s.w + 2, H = s.h + 3;
+    var s = shade(name), m = edge ? 1 : 0, W = s.w + m * 2, H = s.h + m * 2;
     var c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
     var px = function (x, y, col, a) {
       if (x < 0 || y < 0 || x >= W || y >= H) return;
-      var i = (y * W + x) * 4, ia = d[i + 3] / 255, oa = a + ia * (1 - a);
-      d[i] = (col[0] * a + d[i] * ia * (1 - a)) / oa; d[i + 1] = (col[1] * a + d[i + 1] * ia * (1 - a)) / oa; d[i + 2] = (col[2] * a + d[i + 2] * ia * (1 - a)) / oa; d[i + 3] = oa * 255;
+      var i = (y * W + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = a * 255;
     };
-    stamp(px, W, H, name, 1, 1, false);
+    stamp(px, W, H, name, m, m, edge);
     g.putImageData(img, 0, 0);
     var big = document.createElement('canvas'); big.width = W * u; big.height = H * u;
     var bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, W * u, H * u);
@@ -263,7 +307,7 @@
   // pixel icons on cards: <i data-sticker="heart">, crisp at this screen's pixel ratio
   function paintIcons(root) {
     (root || document).querySelectorAll('[data-sticker]').forEach(function (el) {
-      var ic = icon(el.dataset.sticker, Number(el.dataset.unit) || 4);
+      var ic = icon(el.dataset.sticker, Number(el.dataset.unit) || 2.2);
       el.style.backgroundImage = 'url(' + ic.url + ')';
       el.style.width = ic.w + 'px'; el.style.height = ic.h + 'px';
     });

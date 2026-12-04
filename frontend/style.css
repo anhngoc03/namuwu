@@ -2369,46 +2369,6 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 .hs-dot{ display:inline-block; width:10px; height:10px; border-radius:2px; }
 .hs-dot.meal{ background:#f6a9bd; } .hs-dot.workout{ background:#a6d8e8; } .hs-dot.weight{ background:#d9c9f0; } .hs-dot.water{ background:#9fdcef; }
 
-/* ============================================================
-   SHOP (store.js) — cashier at the till, shelves, basket
-   ============================================================ */
-.store-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
-.store-cart-btn{ position:relative; width:48px; height:48px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center;
-  background:#fff; color:#3f7f6a; box-shadow:none; }
-.store-cart-btn.bump{ animation:storeBump .45s ease; }
-@keyframes storeBump{ 0%,100%{ transform:scale(1); } 40%{ transform:scale(1.18) rotate(-8deg); } }
-.store-count{ position:absolute; top:-4px; right:-4px; min-width:20px; height:20px; padding:0 5px; box-sizing:border-box; border-radius:10px;
-  background:#e0485f; color:#fff; font-size:12px; font-weight:800; line-height:20px; text-align:center; }
-.store-say{ position:fixed; left:50%; top:58vh; transform:translateX(-50%); max-width:min(78vw, 320px); z-index:3; pointer-events:none;
-  background:#fff; color:#4a3a44; font-weight:800; font-size:14px; padding:10px 14px; border-radius:16px; box-shadow:var(--shadow-sm); text-align:center; }
-.store-say::after{ content:''; position:absolute; left:50%; bottom:-8px; margin-left:-8px; border:8px solid transparent; border-bottom:0; border-top-color:#fff; }
-.store-say.pop{ animation:storePop .35s ease; }
-@keyframes storePop{ 0%{ transform:translateX(-50%) scale(.8); opacity:.3; } 100%{ transform:translateX(-50%) scale(1); opacity:1; } }
-.store-shelf-btn{ position:fixed; left:0; top:52vh; z-index:3; border:0; cursor:pointer; font:inherit; font-weight:800; font-size:14px;
-  padding:14px 12px 14px 10px; border-radius:0 16px 16px 0; background:#9ad6c0; color:#24584a; box-shadow:none;
-  writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:1px; }
-.store-box{ max-width:460px; }
-.store-tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
-.store-tabs button{ border:0; cursor:pointer; font:inherit; font-weight:800; font-size:13px; padding:7px 12px; border-radius:var(--r-pill); background:#eef6f2; color:#3f7f6a; }
-.store-tabs button.on{ background:#9ad6c0; color:#1f4e41; }
-.store-goods{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; max-height:52vh; overflow:auto; }
-.store-item{ position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; border:0; cursor:pointer; font:inherit;
-  padding:8px 4px; border-radius:14px; background:#fffaf5; box-shadow:var(--shadow-sm); color:#4a3a44; }
-.store-item.in{ background:#e6f6ef; }
-.store-item img{ width:56px; height:56px; image-rendering:pixelated; }
-.store-item b{ font-size:12px; line-height:1.2; text-align:center; } .store-item small{ font-size:11px; font-weight:700; opacity:.7; }
-.store-item i{ position:absolute; top:4px; right:6px; font-style:normal; font-size:11px; font-weight:800; background:#e0485f; color:#fff; border-radius:9px; min-width:18px; padding:0 4px; }
-.store-lines{ display:flex; flex-direction:column; gap:8px; max-height:48vh; overflow:auto; }
-.store-line{ display:grid; grid-template-columns:40px 1fr auto auto; gap:8px; align-items:center; padding:6px 8px; border-radius:12px; background:#fffaf5; }
-.store-line img{ width:40px; height:40px; image-rendering:pixelated; }
-.store-line b{ font-size:13px; display:block; } .store-line small{ font-size:11px; opacity:.7; font-weight:700; }
-.store-qty{ display:flex; align-items:center; gap:6px; } .store-qty span{ min-width:16px; text-align:center; font-weight:800; }
-.store-qty button{ width:26px; height:26px; border-radius:50%; border:0; cursor:pointer; background:#eef6f2; color:#3f7f6a; font-weight:800; font-size:15px; line-height:1; }
-.store-sum{ font-size:13px; min-width:70px; text-align:right; }
-.store-empty{ text-align:center; opacity:.7; font-weight:700; padding:18px 0; }
-.store-totalrow{ display:flex; justify-content:space-between; align-items:center; padding:12px 4px 2px; font-weight:800; font-size:16px; }
-.pill-btn.store-ghost{ background:#eef0f2; color:#6a6a7a; box-shadow:none; }
-
 /* Goals › Wishlist */
 .gl-tabs{ margin-top:-4px; }
 .wl-add{ display:grid; grid-template-columns:1fr 130px auto; gap:8px; align-items:center; max-width:760px; margin-bottom:10px; }
