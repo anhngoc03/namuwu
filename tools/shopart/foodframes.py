@@ -21,6 +21,7 @@ for _k, _b in _FOODS.items():
         for _x in _xs: _t.p[_y - _ys[0]][_x - _xs[0]] = _g.p[_y][_x]
     FOOD[_k] = _t.out()
 exec(open(os.path.join(_D, 'drawfoods.py')).read())
+exec(open(os.path.join(_D, 'sheet2frames.py')).read())
 json.dump(FOOD, open('foodpix.json', 'w'))
 # the banner: cloth on a little rod; the paw in the middle is painted over with the cloth colour
 _bn = _quant([_grid(_s1, _pad((823, 277, 949, 399)))], 24)[0]

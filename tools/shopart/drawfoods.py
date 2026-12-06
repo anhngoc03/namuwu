@@ -1,4 +1,4 @@
-# The dishes that are not on stall_sheet.png, drawn in its style: every part is its own layer with a soft
+# The dishes that are on neither sheet (stall_sheet.png, sheet2.png), drawn in their style: every part is its own layer with a soft
 # top-left light, a darker bottom-right edge and a warm outline in a darker tone of its own colour.
 # Adds to FOOD (see foodframes.py).
 def _L(w, h): return G(w, h)
@@ -54,28 +54,6 @@ def _top(*ls):
     for l in ls: _fin(l, .32, .15, .5)
     return ls
 
-def pho():
-    b, s, cx, cy = _bowl('#f6f1ea', '#8fb6d8', soup='#e8bf86')
-    n = _L(_W, _H); _e(n, cx - 3, cy + .5, 6, 2.6, '#fbf3e4')
-    for x in range(8, 18, 2): n.set(x, int(cy), '#efe0c8')
-    _fin(n, .3, .12)
-    m = _L(_W, _H); m.rows(14, int(cy) - 2, ['.mmmm.', 'mMmmmm', 'mmmmM.'], {'m': '#b4685a', 'M': '#d89a88'})
-    m2 = _L(_W, _H); m2.rows(18, int(cy) - 1, ['.mmmm', 'mmMmm', 'mmmm.'], {'m': '#a65a4c', 'M': '#d08a7a'})
-    li = _L(_W, _H); _e(li, 22.5, cy - 2, 2.6, 2, '#a9d46a'); li.set(22, int(cy) - 2, '#e6f6c0')
-    h = _L(_W, _H); _herb(h, [(8, int(cy) - 2), (11, int(cy) + 2), (17, int(cy) + 2), (12, int(cy) - 2)])
-    _top(m, m2, li)
-    return _comp(b, s, n, m, m2, li, h)
-def bun_bo():
-    b, s, cx, cy = _bowl('#f6f1ea', '#e7a1a1', soup='#e0743e')
-    n = _L(_W, _H); _e(n, cx + 3, cy + .5, 6, 2.4, '#fbf1e2')
-    for x in range(13, 23, 2): n.set(x, int(cy) + 1, '#efdcc6')
-    _fin(n, .3, .1)
-    m = _L(_W, _H); m.rows(7, int(cy) - 2, ['.mmmm', 'mMmmm', 'mmmm.'], {'m': '#94503e', 'M': '#c07a64'})
-    g = _L(_W, _H); _e(g, 12, cy + 1, 2, 1.5, '#f3d9c4'); g.set(11, int(cy) + 1, '#c99a80')
-    c = _L(_W, _H); _dots(c, [(19, int(cy) - 1), (21, int(cy) - 2), (22, int(cy))], '#d33a2c')
-    h = _L(_W, _H); _herb(h, [(16, int(cy) - 2), (8, int(cy) + 2), (23, int(cy) + 2)])
-    _top(m, g)
-    return _comp(b, s, n, m, g, c, h)
 def hu_tieu():
     b, s, cx, cy = _bowl('#f6f1ea', '#c9a6d8', soup='#efd2a2')
     n = _L(_W, _H); _e(n, cx, cy + .6, 8, 2.6, '#fdf6ea')
@@ -105,28 +83,6 @@ def bun_rieu():
     h = _L(_W, _H); _herb(h, [(15, int(cy) - 2), (23, int(cy) - 1), (11, int(cy) + 3)])
     _top(r, t, tf)
     return _comp(b, s, r, t, tf, h)
-def mi_quang():
-    b, s, cx, cy = _bowl('#f6f1ea', '#8fc49a', soup='#e9a64a')
-    n = _L(_W, _H); _e(n, cx - 1, cy + .6, 7, 2.6, '#f7d77a')
-    for x in range(9, 21, 2): n.set(x, int(cy) + 1, '#e2b048')
-    _fin(n, .3, .15)
-    cr = _L(_W, _H); _e(cr, 21, cy - 2, 5, 4.5, '#efd59c', lambda x, y: y <= cy - 1)
-    _dots(cr, [(18, int(cy) - 3), (20, int(cy) - 2), (21, int(cy) - 4), (22, int(cy) - 2), (23, int(cy) - 3), (19, int(cy) - 5), (24, int(cy) - 2), (17, int(cy) - 2)], '#a88a6a'); _fin(cr, .32, .15, .5)
-    sh = _L(_W, _H); _shrimp(sh, 8, int(cy) - 2)
-    e = _L(_W, _H); _egg(e, 14, cy - 1)
-    p = _L(_W, _H); _dots(p, [(11, int(cy) + 2), (16, int(cy) + 2), (13, int(cy) + 3), (18, int(cy) + 1)], '#b8783e')
-    h = _L(_W, _H); _herb(h, [(9, int(cy) + 2), (17, int(cy) + 3)])
-    _top(sh, e)
-    return _comp(b, s, n, cr, sh, e, p, h)
-def bun_cha():
-    b, s, cx, cy = _bowl('#f6f1ea', '#8fb6d8', soup='#efb878')
-    m = _L(_W, _H)
-    for x, y in ((10, cy - .5), (15, cy - 1.5), (20, cy - .5), (13, cy + 2)): _e(m, x, y, 2.6, 2, '#8a4a30')
-    for x, y in ((9, cy - 1), (14, cy - 2), (19, cy - 1), (12, cy + 1.5)): m.set(int(x), int(y), '#c07a52')
-    ca = _L(_W, _H); _e(ca, 18.5, cy + 2.2, 1.7, 1.3, '#f39a3a'); _e(ca, 7.5, cy + 1.5, 1.5, 1.2, '#f39a3a')
-    h = _L(_W, _H); _herb(h, [(22, int(cy) + 1), (16, int(cy) + 3), (9, int(cy) - 2)])
-    _top(m, ca)
-    return _comp(b, s, m, ca, h)
 def lau():
     p = _L(_W, _H); cx, cy = _W / 2, 11
     _e(p, cx, cy, 12.5, 9, '#6d6a73', lambda x, y: y >= cy)
@@ -147,32 +103,6 @@ def _plate(c='#fbf6f0', rim='#e9dfd6', cy=14, rx=14, ry=5.5):
     _e(p, cx, cy + 1, rx, ry, mix(H(c), DARK, .12)); _e(p, cx, cy, rx, ry, c); _fin(p, .25, .1)
     _e(p, cx, cy, rx - 3, ry - 2, rim); _e(p, cx, cy - .4, rx - 3.5, ry - 2.3, c)
     return p, cx, cy
-def com_tam():
-    p, cx, cy = _plate()
-    r = _L(_W, _H); _e(r, 10, cy - 2, 6, 4, '#fffaf0'); _dots(r, [(8, int(cy) - 4), (11, int(cy) - 3), (9, int(cy) - 1), (13, int(cy) - 2)], '#efe4d0')
-    m = _L(_W, _H); _e(m, 19, cy - 1, 5.5, 3, '#a8562e'); _dots(m, [(16, int(cy) - 2), (18, int(cy) - 1), (20, int(cy) - 2), (22, int(cy) - 1)], '#7a3a20'); _dots(m, [(17, int(cy) - 3), (19, int(cy) - 3)], '#d48a52')
-    e = _L(_W, _H); _e(e, 13, cy + 2, 3.5, 2, '#fffcf6'); _e(e, 13.5, cy + 1.8, 1.4, 1.1, '#f6b02e')
-    cu = _L(_W, _H); _e(cu, 22, cy + 2.5, 1.8, 1.2, '#9ccd6a'); _e(cu, 6.5, cy + 1, 1.6, 1.1, '#9ccd6a'); cu.set(22, int(cy) + 2, '#e4f4c8'); cu.set(6, int(cy) + 1, '#e4f4c8')
-    _top(r, m, e, cu)
-    return _comp(p, r, m, e, cu)
-def com_ga():
-    p, cx, cy = _plate()
-    r = _L(_W, _H); _e(r, 10, cy - 2, 6, 4, '#f7d16a'); _dots(r, [(8, int(cy) - 4), (11, int(cy) - 3), (9, int(cy) - 1), (13, int(cy) - 2)], '#fbe39a')
-    m = _L(_W, _H); _e(m, 19, cy - 1, 4.5, 3.2, '#e08a3a'); m.rect(22, int(cy) - 5, 2, 3, '#f6ead8'); m.set(24, int(cy) - 6, '#f6ead8'); m.set(22, int(cy) - 6, '#f6ead8')
-    _dots(m, [(17, int(cy) - 2), (18, int(cy) - 3)], '#f6b46a')
-    h = _L(_W, _H); _herb(h, [(13, int(cy) + 2), (16, int(cy) + 3), (8, int(cy) + 2)])
-    cu = _L(_W, _H); _e(cu, 21.5, cy + 2.5, 1.8, 1.2, '#9ccd6a')
-    _top(r, m, cu)
-    return _comp(p, r, m, cu, h)
-def com_rang():
-    p, cx, cy = _plate()
-    r = _L(_W, _H); _e(r, cx, cy - 2, 9, 4.5, '#f2cf7a')
-    import random; R = random.Random(3)
-    for _ in range(26):
-        x, y = R.randint(7, 22), R.randint(int(cy) - 5, int(cy) + 1)
-        if r.get(x, y): r.set(x, y, R.choice(['#fbe5a8', '#e8b45a', '#6fbf4a', '#f08a3a', '#e85a5a']))
-    _top(r)
-    return _comp(p, r)
 def com_bo():
     p, cx, cy = _plate()
     r = _L(_W, _H); _e(r, 10, cy - 2, 6, 4, '#fffaf0'); _dots(r, [(8, int(cy) - 4), (11, int(cy) - 3), (9, int(cy) - 1)], '#efe4d0')
@@ -190,15 +120,6 @@ def ca_ri():
     br = _L(_W, _H); br.rows(19, int(cy) - 7, ['....bb', '...bBb', '..bBb.', '.bBb..', 'bbb...'], {'b': '#d9954a', 'B': '#f4cf8a'})
     _top(c, br)
     return _comp(b, s, br, c, h)
-def xoi():
-    p = _L(_W, _H); cx, cy = _W / 2, 14
-    _e(p, cx, cy, 13.5, 6, '#5fae4a'); _fin(p, .3, .2)
-    for x in range(4, 26, 3): p.set(x, int(cy) + (x % 2), '#4a9038')
-    r = _L(_W, _H); _e(r, cx, cy - 2, 8.5, 5, '#fff6e2')
-    for x, y in ((11, cy - 5), (15, cy - 6), (18, cy - 4), (13, cy - 3), (17, cy - 2)): _e(r, x, y, 2, 1.4, '#f4c43a')
-    _dots(r, [(9, int(cy) - 1), (12, int(cy) + 1), (16, int(cy)), (19, int(cy) - 1), (14, int(cy) - 1)], '#b8683a')
-    _top(r)
-    return _comp(p, r)
 def bibimbap():
     b = _L(_W, _H); cx, cy = _W / 2, 10
     _e(b, cx, cy - 1, 13.5, 11, '#4a4450', lambda x, y: y >= cy); _e(b, cx, cy, 13.5, 5, '#5e5866'); _fin(b, .3, .25)
@@ -213,55 +134,6 @@ def bibimbap():
     return _comp(b, s, e)
 
 # ---- street food ----
-def banh_mi():
-    b = _L(_W, _H)
-    for i in range(17): _e(b, 6 + i, 16 - i * .5, 3.4, 3.2, '#e9a04e')
-    _fin(b, .35, .2)
-    f = _L(_W, _H)
-    for i in range(15):
-        x, y = 7 + i, 13.5 - i * .5
-        f.set(int(x), int(y), '#7cc25a' if i % 4 < 2 else '#f06a5a'); f.set(int(x), int(y) + 1, '#c8744e' if i % 3 else '#f6e6b8')
-    _top(f)
-    for i in range(3): b.set(10 + i * 5, int(16 - (4 + i * 5) * .5) + 2, '#f6cc8a'); b.set(11 + i * 5, int(16 - (5 + i * 5) * .5) + 2, '#f6cc8a')
-    return _comp(b, f)
-def banh_xeo():
-    p, cx, cy = _plate()
-    c = _L(_W, _H); _e(c, cx, cy, 11, 6, '#f2c240', lambda x, y: y <= cy + 1); _e(c, cx, cy + 1, 11, 2, '#f2c240')
-    for x in range(6, 25, 3): c.set(x, int(cy) - 2 + x % 2, '#d89a28')
-    _fin(c, .4, .2, .5)
-    f = _L(_W, _H); _shrimp(f, 10, int(cy) - 1); _shrimp(f, 17, int(cy) - 2); _dots(f, [(15, int(cy) + 1), (21, int(cy)), (8, int(cy) + 1)], '#f6e6b8')
-    h = _L(_W, _H); _e(h, 23, cy - 4, 3, 2, '#8cd06a'); h.set(23, int(cy) - 5, '#c8f0a8'); _top(h)
-    return _comp(p, c, f, h)
-def nem_ran():
-    p, cx, cy = _plate()
-    ls = [p]
-    for x, y in ((6, cy - 3), (9, cy - .5), (12, cy + 2)):
-        r = _L(_W, _H)
-        for k in range(11): _e(r, x + k, y - k * .3, 1.8, 1.8, '#d98a3a')
-        _fin(r, .35, .22, .62)
-        for k in range(1, 11, 3): r.set(int(x + k), int(y - k * .3) - 1, '#f6c88a')
-        ls.append(r)
-    h = _L(_W, _H); _e(h, 23.5, cy + 1.5, 2.5, 1.8, '#8cd06a'); h.set(23, int(cy) + 1, '#c8f0a8'); _top(h); ls.append(h)
-    return _comp(*ls)
-def goi_cuon():
-    p, cx, cy = _plate()
-    r = _L(_W, _H)
-    for x0 in (9, 17):
-        _e(r, x0, cy - 2, 3.4, 5, '#f4efe8')
-    _fin(r, .3, .1, .45)
-    for x0 in (9, 17):
-        _dots(r, [(x0 - 1, int(cy) - 3), (x0, int(cy) - 4), (x0 + 1, int(cy) - 3)], '#f39a7a')
-        _dots(r, [(x0 - 1, int(cy) - 1), (x0 + 1, int(cy)), (x0, int(cy) - 5), (x0 - 2, int(cy) - 2)], '#8cd06a')
-        r.set(x0, int(cy) - 1, '#fbfaf8'); r.set(x0 - 2, int(cy) - 5, '#fffefc')
-    s = _L(_W, _H); _e(s, 23, cy + 2, 2.6, 1.6, '#f6eee0'); _e(s, 23, cy + 1.8, 1.8, 1, '#a8622e'); _top(s)
-    return _comp(p, r, s)
-def banh_bao():
-    b = _L(_W, _H); cx = 15
-    _e(b, cx, 15, 10, 9, '#fff9f0', lambda x, y: y <= 17); _e(b, cx, 17, 10, 2.6, '#fff9f0'); _fin(b, .3, .14, .55)
-    for x, y in ((12, 8), (13, 7), (15, 7), (17, 7), (18, 8), (14, 9), (16, 9)): b.set(x, y, '#ecdfcc')
-    b.set(15, 8, '#f07a7a')
-    pa = _L(_W, _H); pa.rect(4, 19, 22, 2, '#f2e4bf'); _fin(pa, .3, .2, .5)
-    return _comp(pa, b)
 def xien():
     st = _L(_W, _H)
     for k, x0 in enumerate((8, 15, 22)):
@@ -314,18 +186,6 @@ def sushi():
         if band:
             bb = _L(_W, _H); bb.rect(x0 + 3, 8, 3, 6, band); _fin(bb, .2, .1, .5); ls.append(bb)
     w = _L(_W, _H); _e(w, 26, 12, 1.6, 1.3, '#9ccd5a'); _top(w); ls.append(w)
-    return _comp(*ls)
-def takoyaki():
-    t = _L(_W, _H); t.rows(2, 12, ['bbbbbbbbbbbbbbbbbbbbbbbbbb', '.bbbbbbbbbbbbbbbbbbbbbbbb.', '..bbbbbbbbbbbbbbbbbbbbbb..', '...bbbbbbbbbbbbbbbbbbbb...', '....bbbbbbbbbbbbbbbbbb....', '.....bbbbbbbbbbbbbbbb.....'], {'b': '#e8c28a'}); _fin(t, .3, .2, .6)
-    ls = [t]
-    for x, y in ((8, 11), (15, 10), (22, 11), (11.5, 13), (18.5, 13)):
-        b = _L(_W, _H); _e(b, x, y, 3.3, 3, '#c97a3a'); _fin(b, .3, .2, .6)
-        b.set(int(x) - 1, int(y) - 2, '#f2b878'); ls.append(b)
-    s = _L(_W, _H)
-    for x, y in ((8, 9), (15, 8), (22, 9), (11, 11), (18, 11)):
-        s.rect(x - 2, y, 4, 1, '#6a3a24'); s.set(x - 1 + (x % 2), y + 1, '#fffaf0'); s.set(x + 1, y, '#fffaf0')
-    _dots(s, [(9, 9), (16, 8), (21, 10), (12, 12), (19, 11)], '#7cc25a')
-    ls.append(s)
     return _comp(*ls)
 def tteok():
     p, cx, cy = _plate(); ls = [p]
@@ -393,20 +253,6 @@ def _glass(w=12, h=17, x0=9, y0=6, c='#eef6fa'):
         k = y * 1.5 / h
         for x in range(int(x0 + k), int(x0 + w - k)): g.set(x, y0 + y, c)
     return g
-def che():
-    g = _glass(12, 19, 9, 4); _fin(g, .4, .15, .6)
-    lay = (('#fbf4e8', 0, 3), ('#f2d27a', 3, 7), ('#8ad06a', 7, 11), ('#a8503e', 11, 15), ('#fbe8d8', 15, 18))
-    f = _L(_W, _H)
-    for col, a, b in lay:
-        for y in range(4 + a, 4 + b):
-            for x in range(10, 20):
-                if g.get(x, y) and g.get(x - 1, y) and g.get(x + 1, y): f.set(x, y, col)
-    for x, y in ((11, 13), (14, 12), (17, 13), (12, 16), (16, 17)): f.set(x, y, '#c87060')
-    for x, y in ((12, 5), (16, 6), (14, 4)): f.set(x, y, '#ffffff')
-    sp = _L(_W, _H)
-    for i in range(9): sp.set(19 + i // 3, 7 - i, '#c8c8d0')
-    sp.rect(21, -1, 2, 2, '#c8c8d0'); _fin(sp, .3, .1, .5)
-    return _comp(g, f, sp)
 def kem():
     c = _L(_W, _H)
     for y in range(12, 24):
@@ -450,33 +296,6 @@ def ca_phe():
     for x, y in ((11, 10), (14, 11), (17, 10), (12, 13), (16, 14)): f.set(x, y, '#d8e8ee'); f.set(x + 1, y, '#a8c0c8')
     ph = _L(_W, _H); ph.rect(10, 3, 10, 4, '#c8c8d0'); ph.rect(9, 6, 12, 1, '#b0b0b8'); ph.rect(13, 1, 4, 2, '#d8d8e0'); _fin(ph, .4, .2, .6)
     return _comp(g, f, ph)
-def tra_dao():
-    g = _glass(12, 17, 9, 6); _fin(g, .4, .15, .6)
-    f = _L(_W, _H)
-    for y in range(9, 22):
-        for x in range(10, 20):
-            if g.get(x, y) and g.get(x - 1, y) and g.get(x + 1, y): f.set(x, y, '#f4a45a' if y > 12 else '#f8c07a')
-    for x, y in ((12, 15), (16, 18)):
-        _e(f, x + .5, y + .5, 2, 1.4, '#fbd8a8'); f.set(x, y, '#f8b090')
-    for x, y in ((11, 10), (17, 11)): f.set(x, y, '#ffffff')
-    d = _L(_W, _H); _e(d, 19.5, 5.5, 3, 2.4, '#f8a888', lambda x, y: y <= 6); d.rect(17, 5, 5, 2, '#fcc89a'); _fin(d, .35, .2, .55)
-    st = _L(_W, _H)
-    for i in range(9): st.set(13 - i // 3, 8 - i, '#7cc25a'); st.set(14 - i // 3, 8 - i, '#7cc25a')
-    st.outline(t=.55)
-    mi = _L(_W, _H); _e(mi, 11, 6.5, 2, 1.2, '#7cc25a'); _top(mi)
-    return _comp(st, g, f, d, mi)
-def nuoc_dua():
-    c = _L(_W, _H); _e(c, 15, 14, 10, 8.5, '#7cbf4a'); _fin(c, .35, .2, .6)
-    for y in range(c.h):
-        for x in range(c.w):
-            if c.p[y][x] == H('#7cbf4a') and (x * 2 + y) % 9 == 0: c.p[y][x] = H('#6aac3a')
-    t = _L(_W, _H); _e(t, 15, 8, 6, 2.4, '#fbf6e6'); _e(t, 15, 8.3, 4.6, 1.6, '#e8f2d8'); _fin(t, .2, .1, .55)
-    st = _L(_W, _H)
-    for i in range(11): st.set(17 + i // 3, 8 - i, '#f48aa8'); st.set(18 + i // 3, 8 - i, '#f48aa8')
-    for i in range(0, 11, 3): st.set(17 + i // 3, 8 - i, '#ffffff')
-    st.outline(t=.55)
-    fl = _L(_W, _H); fl.rows(7, 4, ['.p.', 'pyp', '.p.'], {'p': '#f8a8c8', 'y': '#f8d84a'}); _fin(fl, .3, .1, .5)
-    return _comp(c, t, st, fl)
 def tra_nong():
     sa = _L(_W, _H); _e(sa, 13, 20.5, 11.5, 2.4, '#f4eae0'); _fin(sa, .3, .15, .55)
     h = _L(_W, _H); _e(h, 21.5, 13.5, 3.4, 3.4, '#fbf6f0'); _fin(h, .3, .15, .6); _e(h, 21.5, 13.5, 1.6, 1.6, None) if False else None
@@ -488,9 +307,8 @@ def tra_nong():
     lf = _L(_W, _H); lf.rows(11, 16, ['.gg', 'gGg', 'gg.'], {'g': '#7cb85a', 'G': '#b8e098'})
     st = _L(_W, _H); _dots(st, [(10, 6), (11, 5), (10, 4), (11, 3), (15, 7), (16, 6), (15, 5), (16, 4), (15, 3)], '#fffdfb')
     return _comp(sa, h, cu, tea, lf, st)
-_DRAWN = [pho, bun_bo, hu_tieu, banh_canh, bun_rieu, mi_quang, bun_cha, lau, com_tam, com_ga, com_rang, com_bo, ca_ri, xoi, bibimbap,
-          banh_mi, banh_xeo, nem_ran, goi_cuon, banh_bao, xien, ngo_nuong, khoai_lang, sushi, takoyaki, tteok, kimbap, gyoza,
-          spaghetti, steak, salad, hotdog, che, kem, mochi, fruit, ca_phe, tra_dao, nuoc_dua, tra_nong]
+_DRAWN = [hu_tieu, banh_canh, bun_rieu, lau, com_bo, ca_ri, bibimbap, xien, ngo_nuong, khoai_lang, sushi, tteok, kimbap,
+          gyoza, spaghetti, steak, salad, hotdog, kem, mochi, fruit, ca_phe, tra_nong]
 for _f in _DRAWN:
     FOOD[_f.__name__.replace('_', '-')] = _f()
     del globals()[_f.__name__]

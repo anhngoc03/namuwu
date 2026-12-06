@@ -1,4 +1,4 @@
-# The stall (stall_sheet.png) and the seller in her witch hat (seller_sheet.png), read back as pixel art on a 6px grid (her: 4.5px, so her face keeps its detail).
+# The stall (stall_sheet.png), read back as pixel art on a 6px grid (the seller standing in it: sheet2frames.py).
 # The sheets have a soft blurred background: it is flooded away from the edges (and from inside the stall),
 # stopping at the drawn outlines.
 from PIL import Image
@@ -55,12 +55,3 @@ _s1 = _clear('stall_sheet.png', 6, [(200, 180), (400, 200), (600, 200), (460, 25
 _st = _grid(_s1, (40, 40, 770, 450))
 _st = _st[:27] + [_st[27]] * 16 + _st[27:]   # taller posts, so she fits under the sign
 OUT['stall'] = _quant([_st], 76)[0].out()
-_s2 = _clear('seller_sheet.png', 3)
-_POSES = {'seller': 744, 'sellerSmile': 914, 'sellerBasket': 1090, 'sellerTalk': 1267}
-_fr = [_grid(_s2, (cx - 84, 470, cx + 84, 692), 4.5) for cx in _POSES.values()] + [_grid(_s2, (662, 5, 830, 227), 4.5)]
-_g = _quant(_fr, 56)
-for _k, _gg in zip(list(_POSES) + ['sellerBlush'], _g):
-    if _k == 'sellerTalk':   # drop the little music note floating by her
-        for _y in range(16):
-            for _x in range(33, _gg.w): _gg.p[_y][_x] = None
-    OUT[_k] = _gg.out()

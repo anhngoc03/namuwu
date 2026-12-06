@@ -46,7 +46,7 @@ for x,y in [(7,4),(7,3),(8,1),(9,0),(10,0),(11,1),(11,2),(11,3),(11,4)]: g.set(x
 for y in range(10,19): g.set(6,y,'#c99d6a') if y%3==0 else None
 OUT['bag']=g.out()
 
-# ---------- the stall and the seller: cut from stall_sheet.png and seller_sheet.png, see stallframes.py ----------
+# ---------- the stall (stallframes.py), the dishes and the seller (foodframes.py, drawfoods.py, sheet2frames.py) ----------
 exec(open(os.path.join(os.path.dirname(os.path.abspath('art.py')), 'stallframes.py')).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath('art.py')), 'foodframes.py')).read())
 

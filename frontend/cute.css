@@ -365,7 +365,7 @@ html[data-palette="peach"][data-theme="dark"]{ --bg:#2D211B; --cream:#2D211B; --
 .shop-stall > img{ position:absolute; display:block; image-rendering:pixelated; -webkit-user-drag:none; pointer-events:none; }
 .shop-stallart{ left:0; top:0; z-index:2; }
 /* she stands behind the counter: the sign and the crates are in front of her */
-.shop-seller{ left:calc(var(--u) * 52); top:calc(var(--u) * 21); z-index:1; }
+.shop-seller{ left:calc(var(--u) * 53); top:calc(var(--u) * 15); z-index:1; }
 .shop-mood{ position:absolute; z-index:3; left:calc(var(--u) * 84); top:calc(var(--u) * 30); font:600 calc(var(--u) * 6)/1 'Pixelify Sans', monospace; color:#e2557a; opacity:0; pointer-events:none; }
 .shop-mood.on{ animation:shopMood 1.8s ease-out; }
 @keyframes shopMood{ 0%{ opacity:0; transform:translateY(4px) scale(.6); } 20%,70%{ opacity:1; transform:none; } 100%{ opacity:0; transform:translateY(-8px); } }
