@@ -253,26 +253,6 @@ def _glass(w=12, h=17, x0=9, y0=6, c='#eef6fa'):
         k = y * 1.5 / h
         for x in range(int(x0 + k), int(x0 + w - k)): g.set(x, y0 + y, c)
     return g
-def kem():
-    c = _L(_W, _H)
-    for y in range(12, 24):
-        hw = (24 - y) * .42
-        for x in range(int(15 - hw), int(15 + hw) + 1): c.set(x, y, '#e2a55a')
-    _fin(c, .3, .2, .6)
-    for y in range(c.h):
-        for x in range(c.w):
-            if c.p[y][x] == H('#e2a55a') and ((x + y) % 4 == 0 or (x - y) % 4 == 0): c.p[y][x] = H('#c8843a')
-    s1 = _L(_W, _H); _e(s1, 15, 11, 5.6, 4, '#fbe8d0'); _fin(s1, .35, .15, .55)
-    s2 = _L(_W, _H); _e(s2, 15, 6.5, 4.6, 3.8, '#f4a4bc'); _fin(s2, .35, .15, .55)
-    ch = _L(_W, _H); _e(ch, 15, 2.6, 1.6, 1.6, '#e8304a'); ch.set(15, 0, '#6a8a3a'); ch.set(14, 2, '#ff9aa8'); _fin(ch, .3, .2, .55)
-    sp = _L(_W, _H); _dots(sp, [(12, 6), (17, 5), (14, 8), (13, 11), (17, 12), (16, 9)], '#ffffff'); _dots(sp, [(11, 12), (18, 10)], '#8a5a3a')
-    return _comp(c, s1, s2, ch, sp)
-def mochi():
-    p, cx, cy = _plate('#f6eee8'); ls = [p]
-    for x, y, c in ((9, cy - 2, '#f8c8d8'), (21, cy - 2, '#c8e8b0'), (15, cy, '#fbf6ee')):
-        m = _L(_W, _H); _e(m, x, y, 4.4, 3.6, c); _fin(m, .4, .15, .5); m.set(int(x) - 2, int(y) - 2, '#ffffff'); ls.append(m)
-    f = _L(_W, _H); _dots(f, [(14, int(cy)), (16, int(cy))], '#5a3a34'); _dots(f, [(13, int(cy) + 1), (17, int(cy) + 1)], '#f4a0a8'); ls.append(f)
-    return _comp(*ls)
 def fruit():
     p, cx, cy = _plate(); ls = [p]
     w = _L(_W, _H)
@@ -308,7 +288,7 @@ def tra_nong():
     st = _L(_W, _H); _dots(st, [(10, 6), (11, 5), (10, 4), (11, 3), (15, 7), (16, 6), (15, 5), (16, 4), (15, 3)], '#fffdfb')
     return _comp(sa, h, cu, tea, lf, st)
 _DRAWN = [hu_tieu, banh_canh, bun_rieu, lau, com_bo, ca_ri, bibimbap, xien, ngo_nuong, khoai_lang, sushi, tteok, kimbap,
-          gyoza, spaghetti, steak, salad, hotdog, kem, mochi, fruit, ca_phe, tra_nong]
+          gyoza, spaghetti, steak, salad, hotdog, fruit, ca_phe, tra_nong]
 for _f in _DRAWN:
     FOOD[_f.__name__.replace('_', '-')] = _f()
     del globals()[_f.__name__]
