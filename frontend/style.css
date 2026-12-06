@@ -2398,10 +2398,6 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 @keyframes v3dPop{ from{ scale:.2; opacity:0; } 60%{ scale:1.08; opacity:1; } to{ scale:1; } }
 
 /* Money › ᯓ★ yearly budget (yearbudget.js) */
-.yb-btn{ position:fixed; z-index:40; top:calc(10px + env(safe-area-inset-top)); right:calc(10px + env(safe-area-inset-right)); height:44px; min-width:44px; padding:0 12px;
-  border:0; border-radius:22px; background:var(--surface); color:#d0668c; font-size:18px; font-weight:700; cursor:pointer; box-shadow:var(--shadow-sm); }
-.yb-btn[hidden]{ display:none; }
-.yb-btn:active{ transform:scale(.94); }
 .yb-box{ max-width:560px; }
 .yb-table{ display:flex; flex-direction:column; gap:6px; max-height:62vh; overflow:auto; }
 .yb-row{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.05fr) 22px; gap:6px; align-items:center; }

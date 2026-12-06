@@ -1,5 +1,5 @@
 /**
- * yearbudget.js — Money › the "ᯓ★" button: a yearly budget. Each row is a thing and what it costs a
+ * yearbudget.js — Money › the "ᯓ★ Yearly budget" link on the Budget tab: a yearly budget. Each row is a thing and what it costs a
  * month; the year column is that ×12, worked out as you type. Saved in app_settings (functions/api.js →
  * getExpenseYearBudget / saveExpenseYearBudget); no new table.
  */
@@ -41,16 +41,8 @@
       .catch(function (e) { $('yb-rows').innerHTML = '<p class="yb-note">' + esc(e.message) + '</p>'; });
   }
 
-  // the button sits at the top right, on the Money page only
-  function follow() {
-    var orig = window.showView; if (typeof orig !== 'function' || orig.yb) return;
-    window.showView = function (id) { var r = orig.apply(this, arguments); $('yb-open').hidden = id !== 'expense-view'; return r; };
-    window.showView.yb = true;
-  }
   document.addEventListener('DOMContentLoaded', function () {
     if (!$('yb-open')) return;
-    follow();
-    var ev = $('expense-view'); if (ev && ev.style.display === 'block') $('yb-open').hidden = false;
     $('yb-open').onclick = open;
     $('yb-close').onclick = function () { $('yb-modal').classList.remove('active'); };
     $('yb-add').onclick = function () {

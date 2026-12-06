@@ -2007,9 +2007,10 @@ function expenseLastDay(period) {
 function expenseFmt(n) { return formatThousands(Math.round(n)) + 'đ'; }
 function expenseShort(n) {
   n = Math.round(n);
-  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (n >= 1000) return Math.round(n / 1000) + 'K';
-  return String(n);
+  var sign = n < 0 ? '-' : '', a = Math.abs(n);
+  if (a >= 1000000) return sign + (a / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (a >= 1000) return sign + Math.round(a / 1000) + 'K';
+  return sign + a;
 }
 function expenseColorFor(categoryId) {
   var c = (expenseData && expenseData.categories || []).find(function (x) { return x.id === categoryId; });
