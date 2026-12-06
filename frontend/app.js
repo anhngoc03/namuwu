@@ -3437,6 +3437,7 @@ function homeToggleCheck(item, el) {
     var allDone = homeData.every(function (t) { return t.checked || t.row === null; });
     var box = el && el.querySelector('.todo-check');
     var r = box ? box.getBoundingClientRect() : null;
+    if (window.NamuCoins) NamuCoins.reward('todo:' + item.row + ':' + item.todolist);
     if (allDone) confetti(null, null, 70);
     else { buzz(10); confetti(r ? r.left + r.width / 2 : null, r ? r.top + r.height / 2 : null, 34); }
   }

@@ -251,8 +251,10 @@ function workTaskRow_(t, compact) {
   row.onclick = function () { workOpenTask(t); };
   return row;
 }
+function workCoins_(t) { if (window.NamuCoins && t && t.id) NamuCoins.reward('work:' + t.id); }
 function workSetStatus(t, status, fromEl) {
   if (status === 'done') {
+    workCoins_(t);
     var r = fromEl ? fromEl.getBoundingClientRect() : null;
     confetti(r ? r.left + r.width / 2 : null, r ? r.top + r.height / 2 : null, 34);
   } else buzz(8);
@@ -349,7 +351,7 @@ function workMoveCard_(key, status, fromEl) {
   if (!x || workSubSt_(x) === status) return;
   var r = fromEl ? fromEl.getBoundingClientRect() : null;
   var finishes = status === 'done' && t.subtasks.every(function (y, j) { return j === i || y.done; });
-  if (finishes) confetti(null, null, 80);                       // last item → the whole task is done: fireworks
+  if (finishes) { confetti(null, null, 80); workCoins_(t); }    // last item → the whole task is done: fireworks (and +10)
   else if (status === 'done') confetti(r ? r.left + r.width / 2 : null, r ? r.top + r.height / 2 : null, 34);
   else buzz(8);
   workRun_('setWorkSubStatus')(t.id, i, x.text, status);
@@ -547,7 +549,7 @@ function workSaveTask() {
   // every checklist item ticked → the task is done too
   if (task.subtasks.length && task.subtasks.every(function (x) { return x.done; })) task.status = 'done';
   var wasDone = workEditingId && (workData.tasks.find(function (t) { return t.id === workEditingId; }) || {}).status === 'done';
-  if (task.status === 'done' && !wasDone) confetti(null, null, 50);
+  if (task.status === 'done' && !wasDone) { confetti(null, null, 50); if (workEditingId) workCoins_({ id: workEditingId }); }
   workCloseTask_();
   workRun_('saveWorkTask')(task);
 }

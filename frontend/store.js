@@ -1,6 +1,7 @@
 /**
  * store.js — the Shop: a market stall with a seller (pixel art from shopart.js), the menu of dishes on the right,
- * prices in coins. Coins come from the games (NamuCoins.earn): Memory +100, Minesweeper +100/150/200, Mochi Fly +10 a pillar.
+ * prices in coins. Coins come from the games (NamuCoins.earn): Memory +100, Minesweeper +100/150/200, Mochi Fly +10 a pillar,
+ * and from finished work (NamuCoins.reward): +10 for each ticked to-do and each work task moved to Done.
  * What you buy goes into your bag; drag it to the cat and she eats it.
  *
  * Where coins live: a guest's coins, basket and bag stay in this tab only (sessionStorage) — close the tab and you
@@ -56,6 +57,18 @@
       s.coins += n; persist(); paintWallet(true);
       if (typeof toast === 'function') toast('+' + n + ' coins ✿');
     });
+  }
+
+  // +10 for finishing a to-do or a work task; each one pays once (on this device), so un-ticking and ticking again earns nothing
+  var DKEY = 'namuwu_coin_done';
+  function reward(key, n) {
+    var seen; try { seen = JSON.parse(localStorage.getItem(DKEY) || '[]'); } catch (e) { seen = []; }
+    if (!Array.isArray(seen)) seen = [];
+    key = String(key);
+    if (seen.indexOf(key) >= 0) return;
+    seen.push(key); if (seen.length > 800) seen = seen.slice(-800);
+    try { localStorage.setItem(DKEY, JSON.stringify(seen)); } catch (e) {}
+    earn(n || 10);
   }
 
   /* ---------------- basket (this tab only) ---------------- */
@@ -317,7 +330,7 @@
       setTimeout(function () { say(first ? 'Hi, how are you today?' : pick(HELLO)); }, 250);
     });
   };
-  window.NamuCoins = { earn: earn, get: function () { return state().coins; } };
+  window.NamuCoins = { earn: earn, reward: reward, get: function () { return state().coins; } };
 
   document.addEventListener('DOMContentLoaded', function () {
     if (!$('store-view')) return;
