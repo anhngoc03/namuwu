@@ -2512,6 +2512,8 @@ function expenseCalPlan() {
     all[e.date] = (all[e.date] || 0) + e.amount;
     if (repeat[e.categoryId]) fixed[e.date] = (fixed[e.date] || 0) + e.amount;
   });
+  var inc = {};   // money in that day (shown on the calendar; it does not change the daily plan)
+  (expenseData.incomeEntries || []).forEach(function (it) { inc[it.date] = (inc[it.date] || 0) + it.amount; });
   var pool = expenseData.dailyPool, has = pool != null, before = 0, even = null, days = [];
   for (var k = 1; k <= n; k++) {
     var ds = p + '-' + String(k).padStart(2, '0'), sp = all[ds] || 0, allow = null;
@@ -2521,7 +2523,7 @@ function expenseCalPlan() {
       if (k === tk && k < n) before += Math.max(0, allow - sp);
     }
     before += sp;
-    days.push({ k: k, date: ds, allow: allow, spent: sp, all: all[ds] || 0, fixed: fixed[ds] || 0, dow: (new Date(y, m - 1, k).getDay() + 6) % 7 });
+    days.push({ k: k, date: ds, allow: allow, spent: sp, all: all[ds] || 0, fixed: fixed[ds] || 0, inc: inc[ds] || 0, dow: (new Date(y, m - 1, k).getDay() + 6) % 7 });
   }
   return { has: has, pool: pool, n: n, days: days };
 }
@@ -2541,7 +2543,7 @@ function expenseRenderCalendar() {
       var shown = x.all;
       var cls = 'expense-cal-cell' + (x.date === expenseSelectedDay ? ' selected' : '') + (x.date === today ? ' is-today' : '') + (x.date > today ? ' later' : '') +
         (P.has && x.spent ? (x.spent > x.allow + 0.5 && !x.fixed ? ' over' : ' under') : (!P.has && x.all ? ' has-spend' : ''));
-      html += '<div class="' + cls + '" data-day="' + x.date + '"><span class="expense-cal-day">' + x.k + '</span>' +
+      html += '<div class="' + cls + '" data-day="' + x.date + '">' + (x.inc ? '<span class="expense-cal-inc money">+' + expenseShort(x.inc) + '</span>' : '') + '<span class="expense-cal-day">' + x.k + '</span>' +
         (P.has ? '<span class="expense-cal-allow money">' + expenseShort(x.allow) + '</span>' : '') +
         (shown ? '<span class="expense-cal-amt money">' + expenseShort(shown) + '</span>' : '') + '</div>';
     });
@@ -2583,7 +2585,19 @@ function expenseRenderDayDetail(P) {
   document.getElementById('expense-day-total-row').style.display = P.has ? 'none' : '';
   document.getElementById('expense-day-total').textContent = expenseFmt(x.all);
   var list = document.getElementById('expense-day-list');
-  list.innerHTML = dayEntries.length ? '' : '<p class="expense-day-none">Nothing spent this day</p>';
+  var dayIncome = (expenseData.incomeEntries || []).filter(function (it) { return it.date === x.date; });
+  list.innerHTML = dayEntries.length || dayIncome.length ? '' : '<p class="expense-day-none">Nothing spent this day</p>';
+  dayIncome.forEach(function (it) {
+    var row = document.createElement('div');
+    row.className = 'expense-day-row expense-day-income';
+    row.innerHTML =
+      '<span class="expense-dot" style="background:var(--exp-mint-deep)"></span>' +
+      '<div class="expense-day-row-main"><div class="expense-day-row-name">' + icdEscape(it.source || 'Income') + '</div>' +
+      '<div class="expense-day-row-cat">Income' + expenseWalletTag(it.walletId) + '</div></div>' +
+      '<div class="expense-day-row-amt expense-income-amt">+' + expenseFmt(it.amount) + '</div>';
+    row.onclick = function () { expenseOpenIncomeModal(it); };
+    list.appendChild(row);
+  });
   dayEntries.forEach(function (e) {
     var row = document.createElement('div');
     row.className = 'expense-day-row';
@@ -2596,6 +2610,7 @@ function expenseRenderDayDetail(P) {
     list.appendChild(row);
   });
   document.getElementById('expense-day-add-btn').onclick = function () { expenseOpenEntryModal(null, x.date); };
+  document.getElementById('expense-day-income-btn').onclick = function () { expenseOpenIncomeModal(null, x.date); };
 }
 
 /* ---- Stats tab ---- */
@@ -2800,8 +2815,21 @@ function expenseOpenCategoryBudgetModal(categoryId, amount, repeat) {
   document.getElementById('expense-cat-budget-label').textContent = categoryId ? expenseNameFor(categoryId) : '';
   document.getElementById('expense-cat-budget-label').style.display = categoryId ? '' : 'none';
   expenseSetAmountInputValue(document.getElementById('expense-cat-budget-amount'), amount);
+  // "From source": picking one fills the amount with that source's balance (still editable); the pick is remembered per category
+  var src = document.getElementById('expense-cat-budget-source'), wallets = expenseData.wallets || [];
+  document.getElementById('expense-cat-budget-source-wrap').style.display = wallets.length ? '' : 'none';
+  src.innerHTML = '<option value="">Type the amount</option>' + wallets.map(function (w) {
+    return '<option value="' + w.id + '">' + icdEscape(w.name) + ' · ' + (w.balance < 0 ? '−' : '') + expenseFmt(Math.abs(w.balance)) + '</option>';
+  }).join('');
+  var picks = expenseBudgetSources_();
+  src.value = categoryId != null && picks[categoryId] && expenseWalletById(picks[categoryId]) ? String(picks[categoryId]) : '';
+  src.onchange = function () {
+    var w = expenseWalletById(src.value);
+    if (w) expenseSetAmountInputValue(document.getElementById('expense-cat-budget-amount'), Math.max(0, w.balance));
+  };
   document.getElementById('expense-category-budget-modal').classList.add('active');
 }
+function expenseBudgetSources_() { try { return JSON.parse(localStorage.getItem('namuwu_budget_sources') || '{}') || {}; } catch (e) { return {}; } }
 
 function expenseSaveCategoryBudget() {
   var categoryId = expenseEditingCategoryBudgetId;
@@ -2812,6 +2840,9 @@ function expenseSaveCategoryBudget() {
   }
   var amount = expenseAmountInputValue(document.getElementById('expense-cat-budget-amount'));
   if (!amount || amount <= 0) { toast('Enter a budget amount'); return; }
+  var picks = expenseBudgetSources_(), srcId = document.getElementById('expense-cat-budget-source').value;
+  if (srcId) picks[categoryId] = Number(srcId); else delete picks[categoryId];
+  try { localStorage.setItem('namuwu_budget_sources', JSON.stringify(picks)); } catch (e) {}
   showLoading();
   google.script.run
     .withSuccessHandler(function (data) { hideLoading(); document.getElementById('expense-category-budget-modal').classList.remove('active'); expenseApplyData(data); })
@@ -2820,12 +2851,12 @@ function expenseSaveCategoryBudget() {
 }
 
 /* ---- Income (one row per payment: amount + source + date) ---- */
-function expenseOpenIncomeModal(item) {
+function expenseOpenIncomeModal(item, date) {
   expenseEditingIncomeId = item ? item.id : null;
   document.getElementById('expense-income-modal-title').textContent = item ? 'Edit Income' : 'Add Income';
   expenseSetAmountInputValue(document.getElementById('expense-income-amount-input'), item ? item.amount : 0);
   document.getElementById('expense-income-source-input').value = item ? item.source : '';
-  document.getElementById('expense-income-date-input').value = item ? item.date : expenseMonthDefaultDate();
+  document.getElementById('expense-income-date-input').value = item ? item.date : (date || expenseMonthDefaultDate());
   var incSel = document.getElementById('expense-income-wallet');
   expenseFillWalletSelect(incSel, item ? item.walletId : undefined, (item && item.walletId == null && (expenseData.wallets || []).length) ? 'No source (unassigned)' : null);
   document.getElementById('expense-income-modal').classList.add('active');

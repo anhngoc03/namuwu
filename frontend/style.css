@@ -1053,6 +1053,13 @@ input[type=text]:focus-visible, input[type=date]:focus-visible, select:focus-vis
 .expense-cal-cell.selected{ outline:2px solid var(--exp-pink-deep); }
 .expense-cal-cell.is-today .expense-cal-day{ text-decoration:underline; }
 .expense-cal-amt{ font-size:10px; font-weight:700; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.expense-cal-cell{ position:relative; }
+/* money in that day: a small green tag in the corner */
+.expense-cal-inc{ position:absolute; top:3px; right:4px; font-size:8px; font-weight:800; line-height:1; color:var(--exp-mint-deep); white-space:nowrap; }
+@media (max-width:760px){ .expense-cal-inc{ font-size:0; width:6px; height:6px; border-radius:50%; background:var(--exp-mint-deep); top:5px; right:5px; } }
+.expense-day-add-row{ display:flex; gap:8px; }
+.expense-day-add-row .expense-add-btn{ flex:1; }
+.expense-add-btn.expense-add-income{ background:var(--exp-mint-deep); }
 
 @media (max-width:760px){
   .expense-cal-card{ min-width:0; padding:16px; } /* let it shrink to fit narrow phones instead of forcing overflow, and free up width for the grid */

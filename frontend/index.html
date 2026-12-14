@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=75">
-  <link rel="stylesheet" href="/cute.css?v=75">
-  <script src="/theme.js?v=75"></script>
+  <link rel="stylesheet" href="/style.css?v=76">
+  <link rel="stylesheet" href="/cute.css?v=76">
+  <script src="/theme.js?v=76"></script>
 </head>
 <body>
   <!-- the starry background: drifts slowly, seen through a soft veil (cute.css) -->
@@ -524,7 +524,10 @@
               <div class="expense-day-nums" id="expense-day-nums"></div>
               <div class="expense-day-total-row" id="expense-day-total-row">Total spent <b id="expense-day-total" class="money"></b></div>
               <div id="expense-day-list"></div>
-              <button class="expense-add-btn" id="expense-day-add-btn">＋ Add expense for this day</button>
+              <div class="expense-day-add-row">
+                <button class="expense-add-btn" id="expense-day-add-btn">＋ Expense</button>
+                <button class="expense-add-btn expense-add-income" id="expense-day-income-btn">＋ Income</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1569,6 +1572,11 @@
       </div>
       <div id="expense-cat-budget-label" class="expense-sub-line" style="font-weight:700;"></div>
       <select id="expense-cat-budget-select" class="expense-modal-select"></select>
+      <div id="expense-cat-budget-source-wrap">
+        <div class="expense-field-caption">From source</div>
+        <select id="expense-cat-budget-source" class="expense-modal-select"></select>
+      </div>
+      <div class="expense-field-caption">Amount</div>
       <div class="expense-amount-row"><input type="text" id="expense-cat-budget-amount" class="expense-amount-field" placeholder="0" inputmode="numeric"><span>đ</span></div>
       <label class="expense-checkbox-row">
         <input type="checkbox" id="expense-cat-budget-repeat-checkbox"> Repeat every month
@@ -1700,22 +1708,22 @@
   </div>
 
 
-  <script src="/qrcode.min.js?v=75"></script>
-  <script src="/gas-bridge.js?v=75"></script>
-  <script src="/converter.js?v=75"></script>
-  <script src="/deco.js?v=75"></script>
-  <script src="/app.js?v=75"></script>
-  <script src="/work.js?v=75"></script>
-  <script src="/posts.js?v=75"></script>
-  <script src="/calendar.js?v=75"></script>
-  <script src="/foodart.js?v=75"></script>
-  <script src="/love.js?v=75"></script>
-  <script src="/lovefund.js?v=75"></script>
-  <script src="/houses.js?v=75"></script>
-  <script src="/shopart.js?v=75"></script>
-  <script src="/store.js?v=75"></script>
-  <script src="/yearbudget.js?v=75"></script>
-  <script src="/home.js?v=75"></script>
-  <script src="/enter-confirm.js?v=75"></script>
+  <script src="/qrcode.min.js?v=76"></script>
+  <script src="/gas-bridge.js?v=76"></script>
+  <script src="/converter.js?v=76"></script>
+  <script src="/deco.js?v=76"></script>
+  <script src="/app.js?v=76"></script>
+  <script src="/work.js?v=76"></script>
+  <script src="/posts.js?v=76"></script>
+  <script src="/calendar.js?v=76"></script>
+  <script src="/foodart.js?v=76"></script>
+  <script src="/love.js?v=76"></script>
+  <script src="/lovefund.js?v=76"></script>
+  <script src="/houses.js?v=76"></script>
+  <script src="/shopart.js?v=76"></script>
+  <script src="/store.js?v=76"></script>
+  <script src="/yearbudget.js?v=76"></script>
+  <script src="/home.js?v=76"></script>
+  <script src="/enter-confirm.js?v=76"></script>
 </body>
 </html>
