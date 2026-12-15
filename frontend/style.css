@@ -1134,8 +1134,8 @@ input[type=text]:focus-visible, input[type=date]:focus-visible, select:focus-vis
 .expense-add-category-card{ text-align:center; }
 
 /* Color swatches (Category modal) */
-.expense-swatches{ display:flex; gap:10px; margin-bottom:6px; }
-.expense-swatch{ width:28px; height:28px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
+.expense-swatches{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px; }
+.expense-swatch{ width:28px; height:28px; flex:0 0 28px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
 .expense-swatch.selected{ border-color:var(--exp-ink); }
 
 /* Add / edit expense modal specifics */

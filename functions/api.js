@@ -536,12 +536,21 @@ function expensePeriodAdd_(period, n) {
   y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
   return y + '-' + String(m + 1).padStart(2, '0');
 }
+// Categories, deleted ones too (they keep their name on the spending made before): deleted = the day it was deleted.
+async function expenseCategoriesAll_(env) {
+  var rows = await sb(env, 'expense_categories?select=*&order=name.asc');
+  return rows.map(function (c) { return { id: c.id, name: c.name, color: c.color, deleted: c.deleted_at || null }; });
+}
 async function expenseBudgetsFor_(env, period) {
-  var rows = await sb(env, 'expense_category_budget?period=lte.' + period + '&select=period,category_id,amount,repeat_monthly&order=period.asc');
+  var rows = await sb(env, 'expense_category_budget?period=lte.' + period + '&select=*&order=period.asc');
+  // a deleted category has no budget from the month it was deleted on
+  var gone = {};
+  (await expenseCategoriesAll_(env)).forEach(function (c) { if (c.deleted) gone[c.id] = String(c.deleted).slice(0, 7); });
+  rows = rows.filter(function (r) { return !(gone[r.category_id] && r.period >= gone[r.category_id]); });
   if (period < BUDGET_CARRY_START_) {          // before rollover existed: just what was set
     var plain = rows.filter(function (r) { return r.period === period; }).map(function (r) {
       var a = Number(r.amount);
-      return { categoryId: r.category_id, amount: a, repeat: r.repeat_monthly === true, carry: 0, effective: a, hasRow: true };
+      return { categoryId: r.category_id, amount: a, repeat: r.repeat_monthly === true, carry: 0, effective: a, hasRow: true, walletId: r.wallet_id == null ? null : r.wallet_id };
     });
     return { cats: plain, overall: plain.reduce(function (t, c) { return t + c.effective; }, 0), unbudgetedDebt: 0 };
   }
@@ -570,15 +579,16 @@ async function expenseBudgetsFor_(env, period) {
     }
     Object.keys(byCat).forEach(function (cid) {
       var st = state[cid];
+      if (gone[cid] && m >= gone[cid]) return;                            // deleted: nothing set or carried from then on
       var actual = byCat[cid].find(function (x) { return x.period === m; });
-      var row = actual || (st.last && st.last.repeat_monthly === true ? { amount: st.last.amount, repeat_monthly: true } : null);
+      var row = actual || (st.last && st.last.repeat_monthly === true ? { amount: st.last.amount, repeat_monthly: true, wallet_id: st.last.wallet_id } : null);
       var amount = row ? Number(row.amount) : 0;
       var effective = amount + st.carry;
       if (!actual && !row && st.carry === 0) { st.last = null; return; }   // nothing set, nothing owed
       inMonth[cid] = true;
       if (m === period) {
         cats.push({ categoryId: Number(cid), amount: amount, repeat: !!(row && row.repeat_monthly === true),
-                    carry: st.carry, effective: effective, hasRow: !!actual });
+                    carry: st.carry, effective: effective, hasRow: !!actual, walletId: row && row.wallet_id != null ? row.wallet_id : null });
       } else {
         st.carry = effective - ((spent[m] && spent[m][cid]) || 0);
       }
@@ -601,14 +611,18 @@ async function expenseMaterializeBudgets_(env, period) {
   var curCat = await sb(env, 'expense_category_budget?period=eq.' + period + '&select=category_id');
   var have = {};
   curCat.forEach(function (r) { have[r.category_id] = true; });
-  var older = await sb(env, 'expense_category_budget?period=lt.' + period + '&select=category_id,amount,repeat_monthly,period&order=period.desc');
+  var older = await sb(env, 'expense_category_budget?period=lt.' + period + '&select=*&order=period.desc');
+  var gone = {};
+  (await expenseCategoriesAll_(env)).forEach(function (c) { if (c.deleted) gone[c.id] = true; });
   var latest = {};
   older.forEach(function (r) { if (!latest[r.category_id]) latest[r.category_id] = r; });
   var toInsert = [];
   Object.keys(latest).forEach(function (cid) {
     var r = latest[cid];
-    if (have[cid] || r.repeat_monthly !== true) return;
-    toInsert.push({ period: period, category_id: r.category_id, amount: r.amount, repeat_monthly: true });
+    if (have[cid] || r.repeat_monthly !== true || gone[cid]) return;
+    var nr = { period: period, category_id: r.category_id, amount: r.amount, repeat_monthly: true };
+    if (r.wallet_id != null) nr.wallet_id = r.wallet_id;
+    toInsert.push(nr);
   });
   if (toInsert.length) {
     await sb(env, 'expense_category_budget', {
@@ -732,7 +746,7 @@ async function getExpenseData(env, [period]) {
   var periodStart = period + '-01';
   var nextPeriod = expenseNextPeriodStart_(period);
 
-  var categories = await sb(env, 'expense_categories?select=id,name,color&order=name.asc');
+  var categories = await expenseCategoriesAll_(env);
   var entries = await sb(env, 'expense_entries?entry_date=gte.' + periodStart + '&entry_date=lt.' + nextPeriod + '&select=id,amount,category_id,note,entry_date,wallet_id&order=entry_date.desc,id.desc');
   var incomeRows = await sb(env, 'expense_income_entries?entry_date=gte.' + periodStart + '&entry_date=lt.' + nextPeriod + '&select=id,amount,source,entry_date,wallet_id&order=entry_date.desc,id.desc');
   var transferRows = await sb(env, 'expense_transfers?entry_date=gte.' + periodStart + '&entry_date=lt.' + nextPeriod + '&select=id,from_wallet,to_wallet,amount,note,entry_date&order=entry_date.desc,id.desc');
@@ -749,7 +763,7 @@ async function getExpenseData(env, [period]) {
   return {
     period: period,
     currentPeriod: expenseCurrentPeriod_(),
-    categories: categories.map(function (c) { return { id: c.id, name: c.name, color: c.color }; }),
+    categories: categories,
     entries: entries.map(function (e) {
       return { id: e.id, amount: Number(e.amount), categoryId: e.category_id, note: e.note || '', date: e.entry_date, walletId: e.wallet_id };
     }),
@@ -826,10 +840,11 @@ async function deleteExpenseIncomeEntry(env, [id, period]) {
 
 /* ---- Budget (có cờ repeat) ---- */
 
-async function setExpenseCategoryBudget(env, [period, categoryId, amount, repeat]) {
+// walletId: the source the amount was taken from (null = typed in)
+async function setExpenseCategoryBudget(env, [period, categoryId, amount, repeat, walletId]) {
   await sb(env, 'expense_category_budget', {
     method: 'POST',
-    body: JSON.stringify([{ period: period, category_id: categoryId, amount: amount, repeat_monthly: !!repeat }]),
+    body: JSON.stringify([{ period: period, category_id: categoryId, amount: amount, repeat_monthly: !!repeat, wallet_id: expenseWalletIdOrNull_(walletId) }]),
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
   });
   return getExpenseData(env, [period]);
@@ -951,20 +966,30 @@ async function deleteExpenseTransfer(env, [id, period]) {
 /* ---- Categories ---- */
 
 async function addExpenseCategory(env, [name, color]) {
+  // the same name as a deleted category: that one comes back (its old spending stays with it)
+  var key = String(name).trim().toLowerCase();
+  var old = (await expenseCategoriesAll_(env)).find(function (c) { return c.deleted && String(c.name).trim().toLowerCase() === key; });
+  if (old) {
+    await sb(env, 'expense_categories?id=eq.' + old.id, { method: 'PATCH', body: JSON.stringify({ name: name, color: color, deleted_at: null }), prefer: 'return=minimal' });
+    return expenseCategoriesAll_(env);
+  }
   await sb(env, 'expense_categories', { method: 'POST', body: JSON.stringify([{ name: name, color: color }]) });
-  return sb(env, 'expense_categories?select=id,name,color&order=name.asc');
+  return expenseCategoriesAll_(env);
 }
 
 async function updateExpenseCategory(env, [id, name, color]) {
   await sb(env, 'expense_categories?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ name: name, color: color }) });
-  return sb(env, 'expense_categories?select=id,name,color&order=name.asc');
+  return expenseCategoriesAll_(env);
 }
 
-// Nếu danh mục đang có khoản chi dùng tới, Postgres sẽ chặn (FK restrict) —
-// bắn lỗi lên để frontend hiện toast, không cho xoá ngầm.
+// Deleting a category keeps it (with the day it was deleted): the spending made before keeps its name,
+// and from that day it is gone — not offered any more, no budget, nothing repeats or carries over.
 async function deleteExpenseCategory(env, [id]) {
-  await sb(env, 'expense_categories?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
-  return sb(env, 'expense_categories?select=id,name,color&order=name.asc');
+  var today = expenseTodayStr_();
+  await sb(env, 'expense_categories?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ deleted_at: today }), prefer: 'return=minimal' });
+  await sb(env, 'expense_category_budget?category_id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ repeat_monthly: false }), prefer: 'return=minimal' });
+  await sb(env, 'expense_category_budget?category_id=eq.' + id + '&period=gte.' + today.slice(0, 7), { method: 'DELETE', prefer: 'return=minimal' });
+  return expenseCategoriesAll_(env);
 }
 
 // Dùng cho ô tóm tắt nhỏ ở Home — chỉ cần tổng đã chi HÔM NAY, khỏi tải cả tháng.
