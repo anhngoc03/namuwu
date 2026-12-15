@@ -2829,7 +2829,8 @@ function expenseOpenCategoryBudgetModal(categoryId, amount, repeat, walletId) {
   document.getElementById('expense-cat-budget-label').textContent = categoryId ? expenseNameFor(categoryId) : '';
   document.getElementById('expense-cat-budget-label').style.display = categoryId ? '' : 'none';
   expenseSetAmountInputValue(document.getElementById('expense-cat-budget-amount'), amount);
-  // "From source": picking one fills the amount with that source's balance (still editable); saved with the budget
+  // "From source": saved with the budget. Only a NEW budget gets its amount filled from the
+  // source's balance (still editable); editing an existing one never overwrites the amount.
   var src = document.getElementById('expense-cat-budget-source'), wallets = expenseData.wallets || [];
   document.getElementById('expense-cat-budget-source-wrap').style.display = wallets.length ? '' : 'none';
   src.innerHTML = '<option value="">Type the amount</option>' + wallets.map(function (w) {
@@ -2838,7 +2839,7 @@ function expenseOpenCategoryBudgetModal(categoryId, amount, repeat, walletId) {
   src.value = walletId != null && expenseWalletById(walletId) ? String(walletId) : '';
   src.onchange = function () {
     var w = expenseWalletById(src.value);
-    if (w) expenseSetAmountInputValue(document.getElementById('expense-cat-budget-amount'), Math.max(0, w.balance));
+    if (w && categoryId === null) expenseSetAmountInputValue(document.getElementById('expense-cat-budget-amount'), Math.max(0, w.balance));
   };
   document.getElementById('expense-category-budget-modal').classList.add('active');
 }
