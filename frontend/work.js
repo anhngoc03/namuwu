@@ -348,7 +348,7 @@ function wtRender(ctx, mode) {
   var box = document.getElementById(ctx.box);
   if (!box) return;
   if (ctx === WT_CTX.home && !wtUnlocked_()) {
-    box.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>Đăng nhập để xem việc cần làm ✿</div>';
+    box.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>Log in to see your to-dos ✿</div>';
     return;
   }
   if (ctx === WT_CTX.home && !workLoaded_) return;
