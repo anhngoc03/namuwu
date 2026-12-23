@@ -149,7 +149,7 @@
     if (pig3d) { go(pig3d); return; }
     if (pig3dTried) return;
     pig3dTried = true;
-    import('/lib/pig3d.js?v=3').then(function (m) { pig3d = m; go(m); var e2 = $('funds-pig'); if (e2 && e2 !== el) go(m); }).catch(function () {});
+    import('/lib/pig3d.js?v=4').then(function (m) { pig3d = m; go(m); var e2 = $('funds-pig'); if (e2 && e2 !== el) go(m); }).catch(function () {});
   }
   // how full the pig looks: against one month of what you split (or 20 million before anything is set)
   function piggyRatio(bal) {
