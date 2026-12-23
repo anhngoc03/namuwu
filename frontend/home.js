@@ -26,7 +26,7 @@
       var was = el.textContent;
       el.textContent = vnd(left);
       box.classList.toggle('over', left < 0);
-      sp.textContent = 'đã tiêu ' + vnd(r.total || 0) + ' / ' + vnd(r.perDay);
+      sp.textContent = 'đã tiêu ' + vnd(r.spent || 0) + ' / ' + vnd(r.perDay);
       if (was !== '…' && was !== el.textContent && typeof animIn === 'function') animIn(el, 'anim-pop');
     }).catch(function () { el.textContent = '—'; sp.textContent = ''; });
   }
