@@ -2045,7 +2045,7 @@ function expenseShiftPeriod(period, delta) {
 /* ---- open / load ---- */
 function openExpense() {
   showView('expense-view');
-  expenseActiveTab = 'funds';   // Money opens on Quỹ (funds.js)
+  expenseActiveTab = 'overview';   // Overview starts with the funds (funds.js)
   // Always open on the real current month: a new month = fresh numbers
   // (income/expenses at 0), while savings carry over. Past months stay
   // reachable with the ‹ › arrows.
@@ -2089,8 +2089,7 @@ function expenseSwitchTab(tab) {
 }
 
 function expenseRenderActiveTab() {
-  if (expenseActiveTab === 'funds') { if (typeof fundsRender === 'function') fundsRender(); }
-  else if (expenseActiveTab === 'overview') expenseRenderOverview();
+  if (expenseActiveTab === 'overview') expenseRenderOverview();
   else if (expenseActiveTab === 'calendar') expenseRenderCalendar();
   else if (expenseActiveTab === 'stats') expenseRenderStats();
   else if (expenseActiveTab === 'budget') expenseRenderBudget();
@@ -2125,10 +2124,10 @@ function expenseRenderOverview() {
   document.getElementById('expense-spent-count').textContent = expenseData.entries.length + (expenseData.entries.length === 1 ? ' entry' : ' entries');
   document.getElementById('expense-saved-value').textContent = expenseFmt(sv.monthDeposits);
 
+  if (typeof fundsRender === 'function') fundsRender();
   expenseRenderInsights();
   expenseRenderWallets();
   expenseRenderSavings();
-  expenseRenderIncomeList();
 }
 
 // Spending that counts toward the monthly budget: only categories that have a budget.
@@ -2239,6 +2238,7 @@ function expenseRenderWallets() {
   var tl = document.getElementById('expense-transfers-list');
   tl.innerHTML = '';
   var trs = expenseData.transfers || [];
+  tl.style.display = trs.length ? '' : 'none';   // its own card in History
   if (trs.length) {
     var head = document.createElement('div'); head.className = 'expense-collapse-head expense-transfers-head';
     var t = document.createElement('div'); t.className = 'expense-transfers-title'; t.textContent = 'Transfers this month';
@@ -2891,6 +2891,9 @@ function expenseSaveIncome() {
 
 /* ---- History tab ---- */
 function expenseRenderHistory() {
+  // income + transfers of the month live here too (moved from Overview)
+  expenseRenderIncomeList();
+  expenseRenderWallets();
   document.getElementById('expense-history-month-label').textContent = expensePeriodLabel(expensePeriod);
   var catSel = document.getElementById('expense-history-category-filter');
   // deleted categories too, while this month still has spending in them
@@ -3243,7 +3246,7 @@ function expenseWireEvents() {
   document.getElementById('expense-cal-grid').onclick = function (e) { var c = e.target.closest('[data-day]'); if (c) expenseOpenDay(c.dataset.day); };
   document.getElementById('expense-new-category-btn').onclick = function () { expenseOpenCategoryModal(null); };
   document.getElementById('expense-mobile-add-btn').onclick = function () {
-    if (expenseActiveTab === 'funds' && typeof fundsActive === 'function' && fundsActive()) fundsOpenSpend(); else expenseOpenEntryModal(null);
+    if (expenseActiveTab === 'overview' && typeof fundsActive === 'function' && fundsActive()) fundsOpenSpend(); else expenseOpenEntryModal(null);
   };
 
   document.getElementById('expense-entry-category').onchange = expenseOnEntryCategoryChange;

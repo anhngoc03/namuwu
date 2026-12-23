@@ -2687,12 +2687,17 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 .funds-intro .pill-btn{ margin-top:10px; }
 .funds-source{ display:flex; align-items:center; gap:22px; background:linear-gradient(180deg,var(--surface),var(--surface-warm)); }
 .funds-pig-wrap{ flex:0 0 200px; }
-.fp-pig{ width:100%; height:auto; display:block; animation:fp-bob 4.5s ease-in-out infinite; filter:drop-shadow(0 10px 14px rgba(150,140,170,.22)); }
-@keyframes fp-bob{ 0%,100%{ transform:translateY(0) rotate(-1deg); } 50%{ transform:translateY(-5px) rotate(1deg); } }
+.fp-pig{ width:100%; height:auto; display:block; filter:drop-shadow(0 10px 14px rgba(150,140,170,.22)); }
+/* stands still; a tap turns it half way round (back: the curly tail) */
+.fp-flip{ perspective:900px; cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none; }
+.fp-inner{ position:relative; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:transform .8s cubic-bezier(.4,.1,.2,1); }
+.fp-flip.flipped .fp-inner{ transform:rotateY(180deg); }
+.fp-face{ backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.fp-back{ position:absolute; inset:0; transform:rotateY(180deg); }
 .fp-coins.drop .fp-coin{ animation:fp-drop .7s cubic-bezier(.3,1.4,.6,1) both; }
 @keyframes fp-drop{ from{ transform:translateY(-120px); opacity:0; } 60%{ opacity:1; } }
 
-@media (prefers-reduced-motion: reduce){ .fp-pig, .fp-coins.drop .fp-coin{ animation:none; } }
+@media (prefers-reduced-motion: reduce){ .fp-coins.drop .fp-coin{ animation:none; } .fp-inner{ transition:none; } }
 .funds-source-info{ flex:1; min-width:0; }
 .funds-source-label{ font-weight:700; color:var(--exp-muted); font-size:14px; }
 .funds-source-bal{ font-weight:700; font-size:34px; margin:2px 0 2px; }
@@ -2758,3 +2763,8 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
   .expense-mobile-tab-btn{ padding:6px 4px; font-size:11px; }
   .expense-mobile-tab-add{ width:52px; height:52px; }
 }
+
+.funds-card-name small{ display:block; font-weight:600; font-size:12px; color:var(--exp-muted); }
+.funds-card-icon{ background:var(--fund-tint); }
+#expense-transfers-list .expense-transfers-head{ margin:0 0 4px; }
+#expense-transfers-list .expense-transfers-title{ font-weight:700; font-size:16px; }
