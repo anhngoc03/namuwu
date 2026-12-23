@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=88">
+  <link rel="stylesheet" href="/style.css?v=89">
   <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=78"></script>
 </head>
@@ -163,7 +163,6 @@
           <!-- money for today (anyone sees the number; adding needs login) — home.js -->
           <div class="home-todo-panel home-money" id="home-money">
             <h2 class="home-todo-title home-money-title">TODAY</h2>
-            <div class="home-money-cap">left to spend</div>
             <div class="home-money-left" id="home-money-left">…</div>
             <div class="home-money-spent" id="home-money-spent"></div>
             <div class="home-money-btns">
@@ -467,38 +466,7 @@
             <div id="expense-insights"></div>
           </div>
 
-          <div class="expense-card expense-wallets-card">
-            <div class="expense-wallets-head">
-              <div>
-                <div class="expense-sub-line" style="margin:0;">Total balance · all sources</div>
-                <div class="expense-wallets-total money" id="expense-wallets-total">0đ</div>
-              </div>
-              <button class="pill-btn secondary expense-transfer-btn" id="expense-transfer-btn">⇄ Transfer</button>
-            </div>
-            <div id="expense-wallets-list"></div>
-            <div class="expense-income-add-wrap"><button class="pill-btn expense-income-add-btn" id="expense-wallet-add-btn">+ Add source</button></div>
-          </div>
-
-          <div class="expense-card expense-savings-card">
-            <div class="expense-savings-head">
-              <div>
-                <div class="expense-sub-line" style="margin:0;">Savings goal</div>
-                <div class="expense-savings-name" id="expense-savings-name"></div>
-              </div>
-              <span class="expense-edit-link" id="expense-savings-edit-link">Edit</span>
-            </div>
-            <div class="expense-progress-track"><div class="expense-progress-fill expense-savings-fill" id="expense-savings-fill"></div></div>
-            <div class="expense-progress-meta"><span id="expense-savings-meta-left" class="money"></span><span id="expense-savings-meta-right" class="money"></span></div>
-            <div class="expense-savings-actions">
-              <button class="pill-btn" id="expense-savings-deposit-btn">+ Deposit</button>
-              <button class="pill-btn secondary" id="expense-savings-spend-btn">− Spend</button>
-            </div>
-            <div id="expense-savings-log"></div>
-          </div>
-
-
           <button class="expense-add-btn" id="expense-overview-add-btn">＋ Add Expense</button>
-          <a class="expense-link-more" id="expense-view-stats-link">View detailed stats →</a>
         </div>
 
         <div class="expense-panel" data-panel="calendar" style="display:none;">
@@ -528,6 +496,20 @@
         </div>
 
         <div class="expense-panel" data-panel="stats" style="display:none;">
+          <div class="expense-trend-top">
+            <div class="expense-trend-head">
+              <div class="expense-range-group">
+                <button class="expense-range-btn active" data-range="month">Month</button>
+                <button class="expense-range-btn" data-range="year">Year</button>
+              </div>
+            </div>
+            <div class="expense-trend-nav"><button type="button" class="expense-month-nav" id="expense-trend-prev">‹</button><span id="expense-trend-label"></span><button type="button" class="expense-month-nav" id="expense-trend-next">›</button></div>
+            <div class="expense-trend-wrap">
+              <canvas id="expense-trend-canvas" class="expense-trend-canvas"></canvas>
+              <div class="expense-trend-tip" id="expense-trend-tip"></div>
+            </div>
+          </div>
+
           <div class="expense-section-title">Statistics — <span id="expense-stats-month-label"></span></div>
 
           <div class="expense-card expense-stats-overview">
@@ -538,22 +520,7 @@
             <div class="expense-stats-tile"><div class="label">Avg / day</div><div class="val money" id="expense-stats-avg"></div></div>
           </div>
 
-          <div class="expense-card">
-            <div class="expense-section-title">By category</div>
-            <div id="expense-stats-by-category"></div>
-          </div>
-
-          <div class="expense-card">
-            <div class="expense-trend-head">
-              <div class="expense-section-title">Spending trend</div>
-              <div class="expense-range-group">
-                <button class="expense-range-btn active" data-range="month">Month</button>
-                <button class="expense-range-btn" data-range="year">Year</button>
-              </div>
-            </div>
-            <div class="expense-trend-nav"><button type="button" class="expense-month-nav" id="expense-trend-prev">‹</button><span id="expense-trend-label"></span><button type="button" class="expense-month-nav" id="expense-trend-next">›</button></div>
-            <canvas id="expense-trend-canvas" class="expense-trend-canvas"></canvas>
-          </div>
+          <div class="expense-pie-grid" id="expense-pies"></div>
         </div>
 
         <div class="expense-panel" data-panel="budget" style="display:none;">
@@ -598,6 +565,37 @@
           </div>
 
           <div class="expense-card" id="expense-transfers-list"></div>
+
+          <div class="expense-card expense-wallets-card">
+            <div class="expense-wallets-head">
+              <div>
+                <div class="expense-sub-line" style="margin:0;">Total balance · all sources</div>
+                <div class="expense-wallets-total money" id="expense-wallets-total">0đ</div>
+              </div>
+              <button class="pill-btn secondary expense-transfer-btn" id="expense-transfer-btn">⇄ Transfer</button>
+            </div>
+            <div id="expense-wallets-list"></div>
+            <div class="expense-income-add-wrap"><button class="pill-btn expense-income-add-btn" id="expense-wallet-add-btn">+ Add source</button></div>
+          </div>
+
+          <div class="expense-card expense-savings-card">
+            <div class="expense-savings-head">
+              <div>
+                <div class="expense-sub-line" style="margin:0;">Savings goal</div>
+                <div class="expense-savings-name" id="expense-savings-name"></div>
+              </div>
+              <span class="expense-edit-link" id="expense-savings-edit-link">Edit</span>
+            </div>
+            <div class="expense-progress-track"><div class="expense-progress-fill expense-savings-fill" id="expense-savings-fill"></div></div>
+            <div class="expense-progress-meta"><span id="expense-savings-meta-left" class="money"></span><span id="expense-savings-meta-right" class="money"></span></div>
+            <div class="expense-savings-actions">
+              <button class="pill-btn" id="expense-savings-deposit-btn">+ Deposit</button>
+              <button class="pill-btn secondary" id="expense-savings-spend-btn">− Spend</button>
+            </div>
+            <div id="expense-savings-log"></div>
+          </div>
+
+
         </div>
 
         <div class="expense-panel" data-panel="categories" style="display:none;">
@@ -1493,6 +1491,10 @@
 
       <div class="expense-field-caption">Source</div>
       <select id="expense-entry-wallet" class="expense-modal-select"></select>
+      <div id="expense-entry-level-wrap" style="display:none;">
+        <div class="expense-field-caption">Level</div>
+        <select id="expense-entry-level" class="expense-modal-select"></select>
+      </div>
 
       <div class="expense-field-caption">Date</div>
       <div class="expense-date-row">
@@ -1679,8 +1681,8 @@
   <script src="/gas-bridge.js?v=78"></script>
   <script src="/converter.js?v=78"></script>
   <script src="/deco.js?v=78"></script>
-  <script src="/app.js?v=83"></script>
-  <script src="/funds.js?v=2"></script>
+  <script src="/app.js?v=84"></script>
+  <script src="/funds.js?v=3"></script>
   <script src="/work.js?v=82"></script>
   <script src="/posts.js?v=78"></script>
   <script src="/calendar.js?v=78"></script>
@@ -1691,7 +1693,7 @@
   <script src="/shopart.js?v=78"></script>
   <script src="/store.js?v=78"></script>
   <script src="/yearbudget.js?v=78"></script>
-  <script src="/home.js?v=84"></script>
+  <script src="/home.js?v=85"></script>
   <script src="/enter-confirm.js?v=78"></script>
 </body>
 </html>

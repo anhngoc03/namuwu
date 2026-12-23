@@ -2802,3 +2802,48 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
   .home-split > #home-todo-panel{ height:250px; }
   .home-money{ padding:var(--sp-3) var(--sp-4) !important; }
 }
+
+/* ---- Money › Overview v3: 3D pig, savings card, accounts in several Levels ---- */
+.fp-3d{ position:relative; cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none; }
+.fp-3d .fp-canvas{ display:block; width:100%; height:auto; }
+.fp-3d.is-3d .fp-flat{ display:none; }
+.funds-fill-save{ background:linear-gradient(90deg,#4fae86,#a6dcc0); }
+.funds-card-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+.funds-check{ display:flex; align-items:center; gap:6px; }
+.funds-check > label{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; cursor:pointer; }
+
+/* ---- Statistics: the trend sits on the page background, bold labels, a box for the touched point ---- */
+.expense-trend-top{ margin:0 0 18px; }
+.expense-trend-top .expense-trend-head{ justify-content:center; }
+.expense-trend-top .expense-trend-nav{ color:var(--ink); }
+.expense-trend-wrap{ position:relative; }
+.expense-trend-top .expense-trend-canvas{ height:220px; touch-action:pan-y; }
+.expense-trend-tip{ position:absolute; display:none; flex-direction:column; gap:2px; min-width:120px; padding:7px 10px; border-radius:12px;
+  background:var(--surface); box-shadow:var(--shadow-card); font-size:12px; color:var(--ink); pointer-events:none; border:2px solid var(--exp-pink); }
+.expense-trend-tip.show{ display:flex; }
+.expense-trend-tip span{ font-weight:800; font-size:14px; }
+
+/* ---- Statistics: pie charts (fixed size; a long legend scrolls) ---- */
+.expense-pie-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+.expense-pie-card{ height:250px; display:flex; flex-direction:column; padding:18px 20px; margin:0; box-sizing:border-box; }
+.expense-pie-head{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.expense-pie-title{ font-weight:800; font-size:15px; }
+.expense-pie-sub{ font-size:12px; color:var(--exp-muted); font-weight:700; }
+.expense-pie-body{ flex:1; min-height:0; display:flex; gap:14px; align-items:center; }
+.expense-pie-svg{ flex:0 0 140px; width:140px; height:140px; overflow:visible; }
+.expense-pie-svg [data-i]{ cursor:pointer; transition:transform .2s ease, opacity .2s ease; stroke:var(--surface); stroke-width:1.5; }
+.expense-pie-svg:has(.on) [data-i]:not(.on){ opacity:.45; }
+.expense-pie-legend{ flex:1; min-width:0; align-self:stretch; overflow-y:auto; display:flex; flex-direction:column; gap:2px; padding-right:2px; }
+.expense-pie-item{ display:grid; grid-template-columns:10px 1fr auto; grid-template-areas:"dot name pct" "dot amt amt"; column-gap:8px; align-items:center;
+  border:none; background:none; text-align:left; padding:6px 8px; border-radius:10px; cursor:pointer; font-family:inherit; color:var(--ink); }
+.expense-pie-item .expense-dot{ grid-area:dot; width:10px; height:10px; margin:0; }
+.expense-pie-name{ grid-area:name; font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.expense-pie-pct{ grid-area:pct; font-size:13px; font-weight:800; }
+.expense-pie-amt{ grid-area:amt; display:none; justify-self:start; margin-top:4px; font-size:12px; font-weight:800; padding:3px 8px; border-radius:8px;
+  background:var(--surface-soft); border:1.5px solid var(--exp-pink); }
+.expense-pie-item.on{ background:var(--surface-soft); }
+.expense-pie-item.on .expense-pie-amt{ display:inline-block; }
+@media (max-width:760px){
+  .expense-pie-grid{ grid-template-columns:1fr; }
+  .expense-pie-svg{ flex-basis:120px; width:120px; height:120px; }
+}

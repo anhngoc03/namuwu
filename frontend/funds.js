@@ -21,12 +21,28 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function fundBy(kind) { return cfg().funds.find(function (f) { return f.kind === kind; }) || null; }
   function fundById(id) { return cfg().funds.find(function (f) { return f.id === id; }) || null; }
-  function fundOfWallet(wid) { return cfg().funds.find(function (f) { return f.wallets.indexOf(Number(wid)) !== -1; }) || null; }
   function walletBal(id) { var w = expenseWalletById(id); return w ? w.balance : 0; }
   function walletName(id) { var w = expenseWalletById(id); return w ? w.name : '?'; }
-  function fundBal(f) { return f.wallets.reduce(function (t, w) { return t + walletBal(w); }, 0); }
   function inFund(f, wid) { return wid != null && f.wallets.indexOf(Number(wid)) !== -1; }
-  function monthSpent(f) { return (expenseData.entries || []).reduce(function (t, e) { return inFund(f, e.walletId) ? t + e.amount : t; }, 0); }
+  // a source can sit in several funds (cash): then each fund holds its own share of it
+  function fundsOf(wid) { return cfg().funds.filter(function (f) { return inFund(f, wid); }); }
+  function shared(wid) { return fundsOf(wid).length > 1; }
+  function homeOf(wid) { var l = fundsOf(wid); return ((l.find(function (f) { return f.kind === 'personal'; }) || l[0]) || {}).id || null; }
+  function share(f, wid) {
+    if (!shared(wid)) return walletBal(wid);
+    var s = (expenseData.fundShares || {})[wid] || {};
+    return s[f.id] || 0;
+  }
+  function entryFund(e) { var t = (expenseData.fundTags || {}).e || {}; return t[e.id] || homeOf(e.walletId); }
+  function fundBal(f) { return f.wallets.reduce(function (t, w) { return t + share(f, w); }, 0); }
+  function monthSpent(f) {
+    return (expenseData.entries || []).reduce(function (t, e) {
+      return inFund(f, e.walletId) && (!shared(e.walletId) || entryFund(e) === f.id) ? t + e.amount : t;
+    }, 0);
+  }
+  function levelTag(wid) {
+    return fundsOf(wid).map(function (f) { return f.kind === 'source' ? f.name : title(f); }).join(', ');
+  }
   function isNow() { return expensePeriod === expenseCurrentPeriod(); }
   function defDate() {
     if (isNow()) return expenseTodayStr();
@@ -35,7 +51,7 @@
   // what left Nguồn this month: transfers out + passbook deposits + the shared fund
   function sourceSplitThisMonth(src) {
     var t = 0;
-    (expenseData.transfers || []).forEach(function (tr) { if (inFund(src, tr.from) && !inFund(src, tr.to)) t += tr.amount; });
+    (expenseData.transfers || []).forEach(function (tr) { if (inFund(src, tr.from) && !inFund(src, tr.to)) t += tr.amount; });   // money out to the funds
     var ps = expensePeriod + '-01', pe = expensePeriod + '-32';
     ((expenseData.savings && expenseData.savings.log) || []).forEach(function (l) {
       if (l.kind === 'deposit' && l.deduct && inFund(src, l.walletId) && l.date >= ps && l.date < pe) t += l.amount;
@@ -45,7 +61,6 @@
   }
 
   /* ---------------- the glass piggy bank (after your reference sheet): stands still, a tap turns it round ---------------- */
-  var pigFlipped = false;
   function starPath(r) {
     var p = [];
     for (var i = 0; i < 10; i++) {
@@ -118,10 +133,20 @@
       face +
     '</svg>';
   }
+  // the pig: a real 3D one (lib/pig3d.js, three.js) when the browser can; the drawing stays as a stand-in
+  var pig3d = null, pig3dTried = false;
   function piggy(ratio) {
-    return '<div class="fp-flip' + (pigFlipped ? ' flipped' : '') + '" id="funds-pig" role="button" tabindex="0" aria-label="Xoay heo đất">' +
-      '<div class="fp-inner"><div class="fp-face fp-front">' + piggySvg(ratio, false) + '</div>' +
-      '<div class="fp-face fp-back">' + piggySvg(ratio, true) + '</div></div></div>';
+    return '<div class="fp-3d" id="funds-pig" role="button" tabindex="0" aria-label="Xoay heo đất">' +
+      '<div class="fp-flat">' + piggySvg(ratio, false) + '</div></div>';
+  }
+  function mountPig(ratio) {
+    var el = $('funds-pig');
+    if (!el) return;
+    var go = function (m) { try { if (m.mount(el, ratio)) el.classList.add('is-3d'); } catch (e) {} };
+    if (pig3d) { go(pig3d); return; }
+    if (pig3dTried) return;
+    pig3dTried = true;
+    import('/lib/pig3d.js?v=1').then(function (m) { pig3d = m; go(m); var e2 = $('funds-pig'); if (e2 && e2 !== el) go(m); }).catch(function () {});
   }
   // how full the pig looks: against one month of what you split (or 20 million before anything is set)
   function piggyRatio(bal) {
@@ -148,15 +173,16 @@
     if (!root || !expenseData) return;
     var c = cfg(), src = fundBy('source');
     var srcBal = src ? fundBal(src) : 0, split = src ? sourceSplitThisMonth(src) : 0;
+    var ratio = piggyRatio(srcBal);
     var html = '<div class="expense-card funds-source">' +
-      '<div class="funds-pig-wrap">' + piggy(piggyRatio(srcBal)) + '</div>' +
+      '<div class="funds-pig-wrap">' + piggy(ratio) + '</div>' +
       '<div class="funds-source-info">' +
         '<div class="funds-source-label">' + esc(src ? src.name : 'Nguồn') + '</div>' +
         '<div class="funds-source-bal money' + (srcBal < 0 ? ' neg' : '') + '">' + fmt(srcBal) + '</div>' +
         (split ? '<div class="funds-muted money">Đã chia ' + fmt(split) + '</div>' : '') +
         walletChips(src) +
         '<div class="funds-actions">' +
-          '<button class="pill-btn" id="funds-salary-btn">Salary</button>' +
+          '<button class="pill-btn" id="funds-salary-btn">+ Income</button>' +
           '<button class="pill-btn secondary" id="funds-spend-btn">+ Spend</button>' +
           '<button class="pill-btn secondary" id="funds-close-btn">Close month</button>' +
           '<button class="funds-gear" id="funds-setup-btn" title="Settings" aria-label="Settings">⚙︎</button>' +
@@ -164,12 +190,15 @@
         (c.closed && c.closed[expensePeriod] ? '<div class="funds-muted">Đã chốt ' + expenseVNDate(c.closed[expensePeriod]) + '</div>' : '') +
       '</div></div>';
     html += '<div class="funds-grid">';
-    ordered().forEach(function (f) { html += fundCard(f); });
+    ordered().forEach(function (f) { if (LEVEL[f.kind]) html += fundCard(f); });
+    html += savingsCard();
+    ordered().forEach(function (f) { if (!LEVEL[f.kind]) html += fundCard(f); });
     html += '<button class="funds-card funds-add" id="funds-add-other">＋ Add fund</button>';
     html += '</div>';
     root.innerHTML = html;
     coinDrop = false;
     wire(root);
+    mountPig(ratio);
   }
 
   function walletChips(f) {
@@ -177,10 +206,21 @@
     return '<div class="funds-chips">' + f.wallets.map(function (w) {
       var ww = expenseWalletById(w);
       return '<span class="funds-chip"><span class="expense-wallet-dot" style="background:' + (ww ? ww.color : '#ddd') + '"></span>' + esc(walletName(w)) +
-        ' <b class="money">' + fmt(walletBal(w)) + '</b></span>';
+        ' <b class="money">' + fmt(share(f, w)) + '</b></span>';
     }).join('') + '</div>';
   }
 
+  // the passbook (Money's Savings) as a card beside the levels
+  function savingsCard() {
+    var sv = expenseData.savings || { name: '', target: 0, balance: 0 };
+    var body = sv.target ? bar(sv.balance / sv.target * 100, 'funds-fill-save') + '<div class="funds-meta money"><span>' + Math.round(Math.max(0, sv.balance) / sv.target * 100) + '%</span><span>' + fmt(sv.target) + '</span></div>' : '';
+    return '<div class="funds-card" style="--fund-tint:var(--tint-mint)">' +
+      '<div class="funds-card-head"><span class="funds-card-icon">✿</span><span class="funds-card-name">Tiết kiệm' + (sv.name ? '<small>' + esc(sv.name) + '</small>' : '') + '</span>' +
+        '<button class="acc-edit-icon-btn" id="funds-sv-edit" title="Edit">✎</button></div>' +
+      '<div class="funds-card-bal money">' + fmt(sv.balance) + '</div>' + body +
+      '<div class="funds-card-btns"><button class="pill-btn secondary funds-card-spend" id="funds-sv-dep">+ Deposit</button>' +
+      '<button class="pill-btn secondary funds-card-spend" id="funds-sv-out">− Spend</button></div></div>';
+  }
   function bar(p, cls) {
     return '<div class="expense-progress-track"><div class="expense-progress-fill ' + (cls || '') + '" style="width:' + Math.max(0, Math.min(100, p)) + '%"></div></div>';
   }
@@ -212,12 +252,15 @@
     on('funds-setup-btn', openSetup);
     var pig = $('funds-pig');
     if (pig) {
-      var turn = function () { pigFlipped = !pigFlipped; pig.classList.toggle('flipped', pigFlipped); };
+      var turn = function () { if (pig3d && pig.classList.contains('is-3d')) pig3d.turn(); };
       pig.onclick = turn;
       pig.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(); } };
     }
     on('funds-salary-btn', function () { openSalary(); });
-    on('funds-spend-btn', function () { openSpend(); });
+    on('funds-spend-btn', function () { openSplit(); });
+    on('funds-sv-edit', function () { expenseOpenSavingsGoalModal(); });
+    on('funds-sv-dep', function () { expenseOpenSavingsTxModal('deposit'); });
+    on('funds-sv-out', function () { expenseOpenSavingsTxModal('spend'); });
     on('funds-close-btn', openClose);
     on('funds-add-other', function () { openFund(null); });
     root.querySelectorAll('[data-edit]').forEach(function (b) { b.onclick = function () { openFund(fundById(b.dataset.edit)); }; });
@@ -296,10 +339,12 @@
     var name = keep ? keep.name : f.name, monthly = keep ? keep.monthly : f.monthly, target = keep ? keep.target : f.target;
     var wallets = (expenseData.wallets || []);
     var list = wallets.map(function (w) {
-      var owner = fundOfWallet(w.id), mine = fundDraftChecked.indexOf(w.id) !== -1, taken = owner && owner.id !== f.id;
-      return '<label class="funds-check' + (taken ? ' taken' : '') + '"><input type="checkbox" data-w="' + w.id + '"' + (mine ? ' checked' : '') + (taken ? ' disabled' : '') + '>' +
+      var mine = fundDraftChecked.indexOf(w.id) !== -1;
+      var others = fundsOf(w.id).filter(function (x) { return x.id !== f.id; }).map(function (x) { return x.kind === 'source' ? x.name : title(x); });
+      return '<div class="funds-check"><label><input type="checkbox" data-w="' + w.id + '"' + (mine ? ' checked' : '') + '>' +
         '<span class="expense-wallet-dot" style="background:' + w.color + '"></span><span class="funds-check-name">' + esc(w.name) +
-        (taken ? '<small>đang thuộc ' + esc(owner.name) + '</small>' : '') + '</span><b class="money">' + fmt(w.balance) + '</b></label>';
+        (others.length ? '<small>' + esc(others.join(', ')) + '</small>' : '') + '</span><b class="money">' + fmt(w.balance) + '</b></label>' +
+        '<button type="button" class="acc-edit-icon-btn" data-acc="' + w.id + '" title="Edit">✎</button></div>';
     }).join('');
     var html = '<div class="expense-field-caption">Tên quỹ</div><input type="text" id="ff-name" class="funds-text" maxlength="40" value="' + esc(name) + '" placeholder="Máy ảnh">' +
       (f.kind === 'emergency' || f.kind === 'fixed' || f.kind === 'personal' ? '<div class="expense-field-caption">Mỗi tháng chuyển vào</div>' + amountField('ff-monthly', monthly) : '') +
@@ -317,6 +362,9 @@
       var i = n.funds.findIndex(function (x) { return x.id === f.id; });
       if (i === -1) n.funds.push(item); else n.funds[i] = item;
       run('saveMoneyFunds', [n, expensePeriod], function () { toast('Đã lưu ✿'); });
+    });
+    body.querySelectorAll('[data-acc]').forEach(function (b) {
+      b.onclick = function () { closeModal(); expenseOpenWalletModal(expenseWalletById(b.dataset.acc)); };
     });
     body.querySelectorAll('input[data-w]').forEach(function (cb) {
       cb.onchange = function () {
@@ -368,7 +416,7 @@
       '<div class="expense-field-caption">Ghi chú</div><input type="text" id="fsal-note" class="funds-text" maxlength="80" placeholder="Lương tháng ' + Number((defDate()).slice(5, 7)) + '">' +
       '<div class="expense-field-caption">Chia</div><div class="funds-split">' + rows + '</div>' +
       '<div class="funds-split-left money" id="fsal-left"></div>';
-    var body = modal('Salary', html, function () {
+    var body = modal('+ Income', html, function () {
       var amount = amt('fsal-amount');
       if (!amount) { toast('Nhập số tiền'); return; }
       var on = function (k) { var cb = $('fsc-' + k); return cb && cb.checked ? amt('fsa-' + k) : 0; };
@@ -376,7 +424,7 @@
       targets.forEach(function (f) {
         var a = on('f-' + f.id); if (!a) return;
         var sel = $('fsw-' + f.id);
-        moves.push({ to: sel ? Number(sel.value) : f.wallets[0], amount: a });
+        moves.push({ to: sel ? Number(sel.value) : f.wallets[0], fund: f.id, amount: a });
       });
       var p = { amount: amount, walletId: Number($('fsal-wallet').value), date: $('fsal-date').value, source: $('fsal-note').value.trim(), savings: on('sv'), love: on('lv'), moves: moves };
       run('receiveMoneySalary', [p], function () { coinDrop = true; toast('Đã nhận và chia ✿'); });
@@ -400,7 +448,55 @@
       '<div class="funds-split-extra">' + extra + '</div></div>';
   }
 
-  /* ---------------- + Chi from a fund ---------------- */
+  /* ---------------- Nguồn › + Spend: split what is in Nguồn into every account, by Level ---------------- */
+  function openSplit() {
+    var c = cfg(), src = fundBy('source');
+    if (!c.saved || !src || !src.wallets.length) { toast('Chưa có tài khoản cho Nguồn'); openFund(src); return; }
+    var rows = '';
+    rows += splitRow('sv', 'Tiết kiệm', 0, '<small class="money">' + fmt((expenseData.savings || {}).balance || 0) + '</small>');
+    rows += splitRow('lv', 'Quỹ chung', 0, '');
+    var pairs = [];
+    ordered().forEach(function (f) { f.wallets.forEach(function (w) { pairs.push({ f: f, w: w }); }); });
+    (expenseData.wallets || []).forEach(function (w) { if (!fundsOf(w.id).length) pairs.push({ f: null, w: w.id }); });
+    pairs.forEach(function (p, i) {
+      if (inFund(src, p.w)) return;
+      rows += '<div class="funds-split-row"><label class="funds-split-label"><input type="checkbox" data-pair="' + i + '"> ' +
+        '<span><b>' + esc(p.f ? title(p.f) : '—') + '</b> · ' + esc(walletName(p.w)) + '</span></label>' +
+        '<input type="text" class="expense-amount-field funds-split-amt" data-pamt="' + i + '" inputmode="numeric" placeholder="0">' +
+        '<div class="funds-split-extra"><small class="money">' + esc(p.f && LEVEL[p.f.kind] ? p.f.name + ' · ' : '') + fmt(p.f ? share(p.f, p.w) : walletBal(p.w)) + '</small></div></div>';
+    });
+    var html = '<div class="expense-field-caption">Từ tài khoản Nguồn</div><select class="expense-modal-select" id="fsx-wallet">' + walletOptions(src, src.wallets[0]) + '</select>' +
+      '<div class="funds-split">' + rows + '</div>' +
+      '<div class="expense-field-caption">Ngày</div><input type="date" id="fsx-date" value="' + defDate() + '">' +
+      '<div class="funds-split-left money" id="fsx-left"></div>';
+    var body = modal('+ Spend', html, function () {
+      var on = function (k) { var cb = $('fsc-' + k); return cb && cb.checked ? amt('fsa-' + k) : 0; };
+      var moves = [];
+      body.querySelectorAll('input[data-pair]').forEach(function (cb) {
+        var a = expenseAmountInputValue(body.querySelector('input[data-pamt="' + cb.dataset.pair + '"]'));
+        if (!cb.checked || !a) return;
+        var p = pairs[Number(cb.dataset.pair)];
+        moves.push({ to: Number(p.w), fund: p.f ? p.f.id : '', amount: a });
+      });
+      if (!moves.length && !on('sv') && !on('lv')) { toast('Nhập số tiền'); return; }
+      run('splitMoneySource', [{ walletId: Number($('fsx-wallet').value), date: $('fsx-date').value, savings: on('sv'), love: on('lv'), moves: moves, period: expensePeriod }], function () { toast('Đã chia ✿'); });
+    }, 'Save');
+    var recalc = function () {
+      var w = Number($('fsx-wallet').value), left = walletBal(w);
+      body.querySelectorAll('.funds-split-row').forEach(function (r) {
+        var a = r.querySelector('.expense-amount-field'), cb = r.querySelector('input[type=checkbox]');
+        if (a && expenseAmountInputValue(a) > 0 && !cb.checked && document.activeElement === a) cb.checked = true;   // typing an amount ticks the row
+        if (cb.checked) left -= expenseAmountInputValue(a);
+      });
+      var el = $('fsx-left');
+      el.textContent = 'Còn lại ở ' + walletName(w) + ': ' + fmt(left);
+      el.classList.toggle('neg', left < 0);
+    };
+    body.querySelectorAll('input, select').forEach(function (i) { i.addEventListener('input', recalc); i.addEventListener('change', recalc); });
+    recalc();
+  }
+
+  /* ---------------- + Spend from a fund ---------------- */
   function openSpend(fundId) {
     var c = cfg();
     var usable = c.funds.filter(function (f) { return f.wallets.length; });
@@ -445,9 +541,9 @@
     var rows = '';
     c.funds.filter(function (f) { return f.kind === 'fixed' || f.kind === 'personal'; }).forEach(function (f) {
       f.wallets.forEach(function (w) {
-        var b = walletBal(w);
-        rows += '<div class="funds-split-row"><label class="funds-split-label"><input type="checkbox" data-from="' + w + '"' + (b > 0 ? ' checked' : '') + '> ' + esc(title(f)) + ' · ' + esc(walletName(w)) + '</label>' +
-          '<input type="text" class="expense-amount-field funds-split-amt" data-amt="' + w + '" inputmode="numeric" placeholder="0" value="' + (b > 0 ? formatThousands(Math.round(b)) : '') + '">' +
+        var b = share(f, w), key = f.id + ':' + w;
+        rows += '<div class="funds-split-row"><label class="funds-split-label"><input type="checkbox" data-from="' + key + '"' + (b > 0 ? ' checked' : '') + '> ' + esc(title(f)) + ' · ' + esc(walletName(w)) + '</label>' +
+          '<input type="text" class="expense-amount-field funds-split-amt" data-amt="' + key + '" inputmode="numeric" placeholder="0" value="' + (b > 0 ? formatThousands(Math.round(b)) : '') + '">' +
           '<div class="funds-split-extra"><small class="money">số dư ' + fmt(b) + '</small></div></div>';
       });
     });
@@ -464,7 +560,8 @@
       body.querySelectorAll('input[data-from]').forEach(function (cb) {
         if (!cb.checked) return;
         var a = expenseAmountInputValue(body.querySelector('input[data-amt="' + cb.dataset.from + '"]'));
-        if (a > 0) moves.push({ from: Number(cb.dataset.from), amount: a });
+        var k = cb.dataset.from.split(':');
+        if (a > 0) moves.push({ fund: k[0], from: Number(k[1]), amount: a });
       });
       run('closeMoneyMonth', [{ period: expensePeriod, to: Number($('fcl-to').value), date: $('fcl-date').value, moves: moves }], function () { toast('Đã chốt tháng ✿'); });
     }, 'Confirm');
@@ -484,4 +581,9 @@
   window.fundsActive = function () { var c = cfg(); return !!(c.saved && c.funds.some(function (f) { return f.wallets.length; })); };
   window.fundsOpenSpend = openSpend;
   window.fundsOpenSalary = openSalary;
+  // Money › Add Expense: the Levels a source belongs to, for its Level picker
+  window.fundsLevelsOf = function (wid) {
+    return fundsOf(wid).map(function (f) { return { id: f.id, label: (f.kind === 'source' ? f.name : title(f)) + (LEVEL[f.kind] ? ' · ' + f.name : '') }; });
+  };
+  window.fundsEntryLevel = function (e) { return e && e.walletId != null && fundsOf(e.walletId).length ? entryFund(e) : null; };
 })();

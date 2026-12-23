@@ -755,6 +755,7 @@ async function getExpenseData(env, [period]) {
   var budgets = await expenseBudgetsFor_(env, period);
   var savings = await expenseGetSavings_(env, period);
   var carryIn = await expenseCarryIn_(env, period);
+  var fundsCfg = await fundsGet_(env);
   // Tháng trước (chỉ số tiền + ngày) → Insights so sánh "cùng kỳ tháng trước".
   var prevRows = await sb(env, 'expense_entries?entry_date=gte.' + expensePrevPeriodStart_(period) + '&entry_date=lt.' + periodStart + '&select=amount,entry_date&limit=5000');
 
@@ -783,28 +784,37 @@ async function getExpenseData(env, [period]) {
     dailyPool: budgets.cats.length ? budgets.overall : null,
     today: expenseTodayStr_(),
     savings: savings,
-    funds: await fundsGet_(env),
+    funds: fundsCfg,
+    fundTags: fundsCfg.saved ? await fundTagsGet_(env) : { e: {}, i: {}, t: {} },
+    fundShares: fundsCfg.saved ? await fundShares_(env, fundsCfg, walletInfo) : {},
     prevEntries: prevRows.map(function (r) { return { amount: Number(r.amount), date: r.entry_date }; })
   };
 }
 
 /* ---- Expenses (không còn lặp theo tháng — chỉ budget mới lặp) ---- */
 
-async function addExpenseEntry(env, [amount, categoryId, note, date, walletId]) {
-  await sb(env, 'expense_entries', {
+async function addExpenseEntry(env, [amount, categoryId, note, date, walletId, fundId]) {
+  var made = await sb(env, 'expense_entries', {
     method: 'POST',
     body: JSON.stringify([{ amount: amount, category_id: categoryId, note: note || '', entry_date: date, repeat_monthly: false, recurring_key: null, wallet_id: expenseWalletIdOrNull_(walletId) }])
   });
+  // a source in several funds (cash): remember which Level this spending is for
+  var w = expenseWalletIdOrNull_(walletId);
+  if (w && made && made[0]) { var cfg = await fundsGet_(env); if (fundShared_(cfg, w)) await fundTagAdd_(env, cfg, 'e', [{ id: made[0].id, fund: fundPick_(cfg, w, fundId), w: w }]); }
   return getExpenseData(env, [String(date).slice(0, 7)]);
 }
 
-async function updateExpenseEntry(env, [id, amount, categoryId, note, date, period, walletId]) {
+async function updateExpenseEntry(env, [id, amount, categoryId, note, date, period, walletId, fundId]) {
   var patch = { amount: amount, category_id: categoryId, note: note || '', entry_date: date, repeat_monthly: false };
   if (walletId !== undefined) patch.wallet_id = expenseWalletIdOrNull_(walletId);
   await sb(env, 'expense_entries?id=eq.' + id, {
     method: 'PATCH',
     body: JSON.stringify(patch)
   });
+  if (walletId !== undefined) {
+    var cfgU = await fundsGet_(env), wU = expenseWalletIdOrNull_(walletId);
+    await fundTagAdd_(env, cfgU, 'e', [{ id: Number(id), fund: wU ? fundPick_(cfgU, wU, fundId) : null, w: wU }]);
+  }
   return getExpenseData(env, [period]);
 }
 
@@ -1010,9 +1020,13 @@ async function getExpenseTodayTotal(env) {
   var cfg = await fundsGet_(env);
   var mine = cfg.saved && cfg.funds.find(function (f) { return f.kind === 'personal'; });
   if (mine && mine.wallets.length && mine.monthly > 0) {
-    var fr = await sb(env, 'expense_entries?entry_date=gte.' + period + '-01&entry_date=lte.' + today + '&wallet_id=in.(' + mine.wallets.join(',') + ')&select=amount,entry_date&limit=5000');
+    var fr = await sb(env, 'expense_entries?entry_date=gte.' + period + '-01&entry_date=lte.' + today + '&wallet_id=in.(' + mine.wallets.join(',') + ')&select=id,amount,entry_date,wallet_id&limit=5000');
+    var ftags = await fundTagsGet_(env);
     var tD = 0, bD = 0;
-    fr.forEach(function (r) { if (r.entry_date === today) tD += Number(r.amount); else bD += Number(r.amount); });
+    fr.forEach(function (r) {
+      if (fundShared_(cfg, r.wallet_id) && (ftags.e[r.id] || fundHome_(cfg, r.wallet_id)) !== mine.id) return;   // cash spent for another Level
+      if (r.entry_date === today) tD += Number(r.amount); else bD += Number(r.amount);
+    });
     var yy = Number(period.slice(0, 4)), mm = Number(period.slice(5, 7));
     var dd = new Date(yy, mm, 0).getDate(), dn = Number(today.slice(8, 10));
     var per = (mine.monthly - bD) / (dd - dn + 1);
@@ -1071,15 +1085,15 @@ function fundsClean_(v) {
   const d = fundsDefault_();
   v = v && typeof v === 'object' ? v : {};
   const num = (x) => { x = Math.round(Number(x)); return isFinite(x) && x > 0 ? x : 0; };
-  const used = {};
   const out = { saved: v.saved !== false && !!v.funds, split: { savings: num(v.split && v.split.savings), love: num(v.split && v.split.love) }, funds: [], closed: {} };
   if (!v.split) out.split = d.split;
   const list = Array.isArray(v.funds) && v.funds.length ? v.funds : d.funds;
   list.forEach(function (f, i) {
     if (!f || FUND_KINDS_.indexOf(f.kind) === -1) return;
     if (f.kind !== 'other' && out.funds.some(function (x) { return x.kind === f.kind; })) return;   // one each, but Quỹ khác
+    const seen = {};
     const wallets = (Array.isArray(f.wallets) ? f.wallets : []).map(Number).filter(function (w) {
-      if (!(w > 0) || used[w]) return false; used[w] = true; return true;
+      if (!(w > 0) || seen[w]) return false; seen[w] = true; return true;   // a source (cash) may be in several funds
     });
     out.funds.push({
       id: String(f.id || ('q' + Date.now().toString(36) + i)).replace(/[^\w-]/g, '').slice(0, 30) || ('q' + i),
@@ -1119,6 +1133,77 @@ async function fundsCategoryId_(env, name) {
   if (!again) throw new Error('Could not make the category ' + name);
   return again.id;
 }
+/* A source in several funds (cash): each entry / transfer / income on it is tagged with the fund it
+   belongs to, in app_settings 'money_fund_tags' { e: {entryId: fundId}, i: {incomeId: fundId},
+   t: {transferId: {from: fundId, to: fundId}} }. Untagged money on such a source counts for its
+   "home" fund: Chi cho cá nhân when it is one of them, else the first fund that holds it. */
+async function fundTagsGet_(env) {
+  const rows = await sb(env, 'app_settings?key=eq.money_fund_tags&select=value').catch(() => []);
+  const v = rows.length && rows[0].value && typeof rows[0].value === 'object' ? rows[0].value : {};
+  return { e: v.e || {}, i: v.i || {}, t: v.t || {} };
+}
+async function fundTagsPut_(env, tags) {
+  await sb(env, 'app_settings', { method: 'POST', body: JSON.stringify([{ key: 'money_fund_tags', value: tags }]), prefer: 'resolution=merge-duplicates,return=minimal' });
+}
+function fundsOfWallet_(cfg, w) { return cfg.funds.filter(function (f) { return f.wallets.indexOf(Number(w)) !== -1; }); }
+function fundHome_(cfg, w) {
+  const list = fundsOfWallet_(cfg, w);
+  return (list.find(function (f) { return f.kind === 'personal'; }) || list[0] || {}).id || null;
+}
+function fundShared_(cfg, w) { return fundsOfWallet_(cfg, w).length > 1; }
+// which fund a write on source w is for: the one asked (if it holds w), else w's home fund
+function fundPick_(cfg, w, want) {
+  const list = fundsOfWallet_(cfg, w);
+  if (want && list.some(function (f) { return f.id === want; })) return want;
+  return fundHome_(cfg, w);
+}
+// what each fund holds of every shared source: { walletId: { fundId: amount } }
+async function fundShares_(env, cfg, walletInfo) {
+  const shared = {};
+  cfg.funds.forEach(function (f) { f.wallets.forEach(function (w) { if (fundShared_(cfg, w)) shared[w] = true; }); });
+  const ids = Object.keys(shared);
+  if (!ids.length) return {};
+  const tags = await fundTagsGet_(env);
+  const out = {}, tagged = {};
+  ids.forEach(function (w) { out[w] = {}; tagged[w] = 0; });
+  const add = function (w, f, a) { if (!out[w] || !f) return; out[w][f] = (out[w][f] || 0) + a; tagged[w] += a; };
+  const list = function (o) { return Object.keys(o).filter(function (k) { return /^\d+$/.test(k); }); };
+  const ek = list(tags.e), ik = list(tags.i), tk = list(tags.t);
+  for (let i = 0; i < ek.length; i += 150) {
+    (await sb(env, 'expense_entries?id=in.(' + ek.slice(i, i + 150).join(',') + ')&select=id,amount,wallet_id')).forEach(function (r) { add(r.wallet_id, tags.e[r.id], -Number(r.amount)); });
+  }
+  for (let i = 0; i < ik.length; i += 150) {
+    (await sb(env, 'expense_income_entries?id=in.(' + ik.slice(i, i + 150).join(',') + ')&select=id,amount,wallet_id')).forEach(function (r) { add(r.wallet_id, tags.i[r.id], Number(r.amount)); });
+  }
+  for (let i = 0; i < tk.length; i += 150) {
+    (await sb(env, 'expense_transfers?id=in.(' + tk.slice(i, i + 150).join(',') + ')&select=id,amount,from_wallet,to_wallet')).forEach(function (r) {
+      const t = tags.t[r.id] || {};
+      if (t.from) add(r.from_wallet, t.from, -Number(r.amount));
+      if (t.to) add(r.to_wallet, t.to, Number(r.amount));
+    });
+  }
+  ids.forEach(function (w) {
+    const wb = (walletInfo.wallets.find(function (x) { return String(x.id) === String(w); }) || {}).balance || 0;
+    const home = fundHome_(cfg, w);
+    out[w][home] = (out[w][home] || 0) + (wb - tagged[w]);
+  });
+  return out;
+}
+// remember the fund of new rows on shared sources
+async function fundTagAdd_(env, cfg, kind, rows) {
+  const tags = await fundTagsGet_(env);
+  let changed = false;
+  rows.forEach(function (r) {
+    if (kind === 't') {
+      const t = {};
+      if (r.from && fundShared_(cfg, r.fromW)) t.from = r.from;
+      if (r.to && fundShared_(cfg, r.toW)) t.to = r.to;
+      if (t.from || t.to) { tags.t[r.id] = t; changed = true; }
+    } else if (r.fund && fundShared_(cfg, r.w)) { tags[kind][r.id] = r.fund; changed = true; }
+    else if (tags[kind][r.id]) { delete tags[kind][r.id]; changed = true; }
+  });
+  if (changed) await fundTagsPut_(env, tags);
+}
 async function saveMoneyFunds(env, [cfg, period]) {
   const wallets = await sb(env, 'expense_wallets?select=id');
   const ids = {}; wallets.forEach(function (w) { ids[w.id] = true; });
@@ -1129,26 +1214,18 @@ async function saveMoneyFunds(env, [cfg, period]) {
   await fundsPut_(env, cfg);
   return getExpenseData(env, [period]);
 }
-// Nhận lương: the money lands in a Nguồn source, then (what you ticked) goes to the passbook (Savings),
-// the shared fund with your partner (an expense "Quỹ chung" from Nguồn) and each fund's source.
-async function receiveMoneySalary(env, [p]) {
-  p = p || {};
-  const cfg = await fundsGet_(env);
-  const src = cfg.funds.find(function (f) { return f.kind === 'source'; });
-  const from = Number(p.walletId);
-  if (!src || src.wallets.indexOf(from) === -1) throw new Error('Chọn một tài khoản của Nguồn');
-  const amount = fundsAmount_(p.amount), date = fundsDate_(p.date);
-  const owned = {}; cfg.funds.forEach(function (f) { f.wallets.forEach(function (w) { owned[w] = f; }); });
-  const moves = (Array.isArray(p.moves) ? p.moves : []).map(function (m) { return { to: Number(m.to), amount: Math.round(Number(m.amount)) || 0 }; })
+// Moves money out of a Nguồn source: to the passbook (Savings), the shared fund with your partner
+// (an expense "Quỹ chung" from Nguồn) and to fund sources (each move says which fund it is for).
+async function fundsSplitFrom_(env, cfg, from, date, label, p) {
+  const moves = (Array.isArray(p.moves) ? p.moves : []).map(function (m) { return { to: Number(m.to), fund: m.fund ? String(m.fund) : '', amount: Math.round(Number(m.amount)) || 0 }; })
     .filter(function (m) { return m.amount > 0; });
+  const walletRows = await sb(env, 'expense_wallets?select=id');
+  const exists = {}; walletRows.forEach(function (w) { exists[w.id] = true; });
   moves.forEach(function (m) {
-    const f = owned[m.to];
-    if (!f || f.kind === 'source') throw new Error('Tài khoản nhận không thuộc quỹ nào');
+    if (!exists[m.to]) throw new Error('Không thấy tài khoản nhận');
     if (m.to === from) throw new Error('Tài khoản nhận trùng tài khoản Nguồn');
   });
   const savings = Math.max(0, Math.round(Number(p.savings)) || 0), love = Math.max(0, Math.round(Number(p.love)) || 0);
-  const label = String(p.source || '').trim().slice(0, 80) || ('Lương ' + date.slice(5, 7) + '/' + date.slice(0, 4));
-  await sb(env, 'expense_income_entries', { method: 'POST', body: JSON.stringify([{ amount: amount, source: label, entry_date: date, wallet_id: from }]), prefer: 'return=minimal' });
   if (savings > 0) {
     await sb(env, 'expense_savings_log', { method: 'POST', body: JSON.stringify([{ kind: 'deposit', amount: savings, note: 'Gửi sổ tiết kiệm · ' + label, entry_date: date, deduct: true, wallet_id: from }]), prefer: 'return=minimal' });
   }
@@ -1157,13 +1234,44 @@ async function receiveMoneySalary(env, [p]) {
     await sb(env, 'expense_entries', { method: 'POST', body: JSON.stringify([{ amount: love, category_id: cid, note: 'Góp quỹ chung · ' + label, entry_date: date, repeat_monthly: false, recurring_key: null, wallet_id: from }]), prefer: 'return=minimal' });
   }
   if (moves.length) {
-    await sb(env, 'expense_transfers', { method: 'POST', body: JSON.stringify(moves.map(function (m) {
-      return { from_wallet: from, to_wallet: m.to, amount: m.amount, note: 'Chia lương → ' + owned[m.to].name, entry_date: date };
-    })), prefer: 'return=minimal' });
+    const fromFund = fundPick_(cfg, from, (cfg.funds.find(function (f) { return f.kind === 'source'; }) || {}).id);
+    const made = await sb(env, 'expense_transfers', { method: 'POST', body: JSON.stringify(moves.map(function (m) {
+      const f = cfg.funds.find(function (x) { return x.id === fundPick_(cfg, m.to, m.fund); });
+      return { from_wallet: from, to_wallet: m.to, amount: m.amount, note: label + (f ? ' → ' + f.name : ''), entry_date: date };
+    })) });
+    await fundTagAdd_(env, cfg, 't', (made || []).map(function (r, i) {
+      return { id: r.id, from: fromFund, fromW: from, to: fundPick_(cfg, moves[i].to, moves[i].fund), toW: moves[i].to };
+    }));
   }
+}
+function fundsSourceWallet_(cfg, w) {
+  const src = cfg.funds.find(function (f) { return f.kind === 'source'; });
+  w = Number(w);
+  if (!src || src.wallets.indexOf(w) === -1) throw new Error('Chọn một tài khoản của Nguồn');
+  return w;
+}
+// + Income: the money lands in a Nguồn source, then what you ticked is split at once.
+async function receiveMoneySalary(env, [p]) {
+  p = p || {};
+  const cfg = await fundsGet_(env);
+  const from = fundsSourceWallet_(cfg, p.walletId);
+  const amount = fundsAmount_(p.amount), date = fundsDate_(p.date);
+  const label = String(p.source || '').trim().slice(0, 80) || ('Lương ' + date.slice(5, 7) + '/' + date.slice(0, 4));
+  await sb(env, 'expense_income_entries', { method: 'POST', body: JSON.stringify([{ amount: amount, source: label, entry_date: date, wallet_id: from }]), prefer: 'return=minimal' });
+  await fundsSplitFrom_(env, cfg, from, date, 'Chia lương', p);
   return getExpenseData(env, [date.slice(0, 7)]);
 }
-// + Chi from a fund: only from that fund's own sources. No category picked → one named after the fund.
+// Nguồn › + Spend: split money already in Nguồn into the funds' sources.
+async function splitMoneySource(env, [p]) {
+  p = p || {};
+  const cfg = await fundsGet_(env);
+  const from = fundsSourceWallet_(cfg, p.walletId);
+  const date = fundsDate_(p.date);
+  if (!(p.moves || []).some(function (m) { return Number(m.amount) > 0; }) && !(Number(p.savings) > 0) && !(Number(p.love) > 0)) throw new Error('Nhập số tiền');
+  await fundsSplitFrom_(env, cfg, from, date, String(p.note || '').trim().slice(0, 80) || 'Chia từ Nguồn', p);
+  return getExpenseData(env, [p.period && /^\d{4}-\d{2}$/.test(p.period) ? p.period : date.slice(0, 7)]);
+}
+// + Spend from a fund: only from that fund's own sources. No category picked → one named after the fund.
 async function addMoneyFundSpend(env, [p]) {
   p = p || {};
   const cfg = await fundsGet_(env);
@@ -1173,29 +1281,31 @@ async function addMoneyFundSpend(env, [p]) {
   if (f.wallets.indexOf(w) === -1) throw new Error('Tài khoản này không thuộc quỹ ' + f.name);
   const amount = fundsAmount_(p.amount), date = fundsDate_(p.date);
   const cid = Number(p.categoryId) > 0 ? Number(p.categoryId) : await fundsCategoryId_(env, f.name);
-  await sb(env, 'expense_entries', { method: 'POST', body: JSON.stringify([{ amount: amount, category_id: cid, note: String(p.note || '').slice(0, 200), entry_date: date, repeat_monthly: false, recurring_key: null, wallet_id: w }]), prefer: 'return=minimal' });
+  const made = await sb(env, 'expense_entries', { method: 'POST', body: JSON.stringify([{ amount: amount, category_id: cid, note: String(p.note || '').slice(0, 200), entry_date: date, repeat_monthly: false, recurring_key: null, wallet_id: w }]) });
+  if (made && made[0]) await fundTagAdd_(env, cfg, 'e', [{ id: made[0].id, fund: f.id, w: w }]);
   return getExpenseData(env, [p.period && /^\d{4}-\d{2}$/.test(p.period) ? p.period : date.slice(0, 7)]);
 }
-// Chốt tháng: what's left in the funds you picked goes to one Quỹ khác source.
+// Close month: what's left in Level 2 / Level 3 sources goes to one Quỹ khác source.
 async function closeMoneyMonth(env, [p]) {
   p = p || {};
   const cfg = await fundsGet_(env);
   const to = Number(p.to);
   const dest = cfg.funds.find(function (f) { return f.kind === 'other' && f.wallets.indexOf(to) !== -1; });
   if (!dest) throw new Error('Chọn tài khoản của một Quỹ khác');
-  const owned = {}; cfg.funds.forEach(function (f) { f.wallets.forEach(function (w) { owned[w] = f; }); });
   const period = /^\d{4}-\d{2}$/.test(p.period || '') ? p.period : expenseCurrentPeriod_();
   const date = fundsDate_(p.date);
-  const moves = (Array.isArray(p.moves) ? p.moves : []).map(function (m) { return { from: Number(m.from), amount: Math.round(Number(m.amount)) || 0 }; })
+  const moves = (Array.isArray(p.moves) ? p.moves : []).map(function (m) { return { from: Number(m.from), fund: String(m.fund || ''), amount: Math.round(Number(m.amount)) || 0 }; })
     .filter(function (m) { return m.amount > 0; });
   moves.forEach(function (m) {
-    const f = owned[m.from];
-    if (!f || f.kind === 'source' || f.kind === 'emergency' || f.kind === 'other') throw new Error('Chỉ chuyển tiền thừa của quỹ Nhà và cố định / Chi cho cá nhân');
+    const f = cfg.funds.find(function (x) { return x.id === m.fund && x.wallets.indexOf(m.from) !== -1; });
+    if (!f || (f.kind !== 'fixed' && f.kind !== 'personal')) throw new Error('Chỉ chuyển tiền thừa của Level 2 / Level 3');
+    if (m.from === to) throw new Error('Tài khoản nhận trùng tài khoản chuyển');
   });
   if (moves.length) {
-    await sb(env, 'expense_transfers', { method: 'POST', body: JSON.stringify(moves.map(function (m) {
+    const made = await sb(env, 'expense_transfers', { method: 'POST', body: JSON.stringify(moves.map(function (m) {
       return { from_wallet: m.from, to_wallet: to, amount: m.amount, note: 'Chốt tháng ' + period.slice(5, 7) + '/' + period.slice(0, 4) + ' → ' + dest.name, entry_date: date };
-    })), prefer: 'return=minimal' });
+    })) });
+    await fundTagAdd_(env, cfg, 't', (made || []).map(function (r, i) { return { id: r.id, from: moves[i].fund, fromW: moves[i].from, to: dest.id, toW: to }; }));
   }
   cfg.closed[period] = date;
   await fundsPut_(env, cfg);
@@ -1798,7 +1908,7 @@ const ACTIONS = {
   retakeStudyTest,
   getNotesData, saveNote, deleteNote,
   getGoalsData, saveGoal, deleteGoal, getLoveFund, saveLoveFundLevel, addLoveFundSpend, updateLoveFundSpend, deleteLoveFundSpend,
-  saveMoneyFunds, receiveMoneySalary, addMoneyFundSpend, closeMoneyMonth,
+  saveMoneyFunds, receiveMoneySalary, splitMoneySource, addMoneyFundSpend, closeMoneyMonth,
   getGoalWishlist, saveGoalWishlist, getExpenseYearBudget, saveExpenseYearBudget, getExpenseYearTrend,
   getHealthData, saveHealthLog, deleteHealthLog, saveHealthProfile,
   getLawDocs, setLawDoc, deleteLawDoc,
