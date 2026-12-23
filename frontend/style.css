@@ -2679,3 +2679,82 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 .wt-imp-pick button.active{ background:var(--pink-deep); border-color:var(--pink-deep); color:#fff; }
 .wt-big{ background:#ffe1e6; color:#c0506a; border-radius:999px; padding:1px 8px; font-weight:800; }
 .wt-setup code{ white-space:pre-wrap; }
+
+/* ============================================================
+   Money › Quỹ (funds.js) — Nguồn piggy bank + fund cards
+   ============================================================ */
+.funds-muted{ color:var(--exp-muted); font-size:13px; line-height:1.5; margin:6px 0; }
+.funds-intro .pill-btn{ margin-top:10px; }
+.funds-source{ display:flex; align-items:center; gap:22px; background:linear-gradient(180deg,var(--surface),var(--surface-warm)); }
+.funds-pig-wrap{ flex:0 0 200px; }
+.fp-pig{ width:100%; height:auto; display:block; animation:fp-bob 4.5s ease-in-out infinite; filter:drop-shadow(0 10px 14px rgba(150,140,170,.22)); }
+@keyframes fp-bob{ 0%,100%{ transform:translateY(0) rotate(-1deg); } 50%{ transform:translateY(-5px) rotate(1deg); } }
+.fp-coins.drop .fp-coin{ animation:fp-drop .7s cubic-bezier(.3,1.4,.6,1) both; }
+@keyframes fp-drop{ from{ transform:translateY(-120px); opacity:0; } 60%{ opacity:1; } }
+
+@media (prefers-reduced-motion: reduce){ .fp-pig, .fp-coins.drop .fp-coin{ animation:none; } }
+.funds-source-info{ flex:1; min-width:0; }
+.funds-source-label{ font-weight:700; color:var(--exp-muted); font-size:14px; }
+.funds-source-bal{ font-weight:700; font-size:34px; margin:2px 0 2px; }
+.funds-source-bal.neg, .funds-card-bal.neg, .funds-meta .neg, .funds-split-left.neg{ color:#e0607a; }
+.funds-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+.funds-actions .pill-btn{ padding:10px 18px; font-size:14px; }
+.funds-gear{ width:38px; height:38px; border-radius:50%; border:none; background:var(--surface-soft); color:var(--exp-pink-deep); font-size:18px; cursor:pointer; }
+.funds-chips{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+.funds-chip{ display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:5px 10px; border-radius:999px; background:var(--surface-soft); color:var(--ink); }
+.funds-chip.none{ color:var(--exp-muted); font-style:italic; }
+.funds-chip .expense-wallet-dot{ width:8px; height:8px; margin:0; }
+.funds-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; margin-bottom:18px; }
+.funds-card{ position:relative; background:var(--surface); border-radius:24px; box-shadow:var(--exp-shadow); padding:20px 20px 18px; overflow:hidden; text-align:left; font-family:inherit; color:var(--ink); }
+.funds-card::before{ content:''; position:absolute; left:0; top:0; right:0; height:6px; background:var(--fund-tint); }
+.funds-card-head{ display:flex; align-items:center; gap:8px; }
+.funds-card-icon{ width:30px; height:30px; border-radius:50%; background:var(--fund-tint); display:flex; align-items:center; justify-content:center; color:var(--ink-on-pastel); }
+.funds-card-name{ font-weight:700; flex:1; }
+.funds-card-bal{ font-weight:700; font-size:24px; margin:8px 0 10px; }
+.funds-meta{ display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--exp-muted); margin-bottom:4px; }
+.funds-card-spend{ margin-top:10px; padding:8px 18px; font-size:13px; }
+.funds-fill-em{ background:linear-gradient(90deg,#f39aa9,#ffc1c9); }
+.funds-fill-other{ background:linear-gradient(90deg,#b9a2ef,#dccff9); }
+.funds-fill-over{ background:linear-gradient(90deg,#e0607a,#f39aa9); }
+.funds-add{ border:2px dashed var(--line); box-shadow:none; background:transparent; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:700; color:var(--exp-pink-deep); min-height:120px; }
+.funds-add::before{ display:none; }
+.funds-add small{ font-weight:400; color:var(--exp-muted); }
+.funds-loose{ font-size:13px; line-height:1.6; background:var(--tint-warn); color:var(--ink-on-pastel); }
+.funds-loose > div + div{ margin-top:6px; }
+#funds-modal .funds-text, #funds-modal input[type="date"]{
+  display:block; width:100%; box-sizing:border-box; height:46px; padding:0 14px; margin:0 0 10px;
+  font-family:inherit; font-size:16px; font-weight:600; color:var(--ink); background:var(--surface);
+  border:2px solid var(--pink); border-radius:var(--r-sm); -webkit-appearance:none; appearance:none; min-width:0;
+}
+#funds-modal input[type="date"]::-webkit-date-and-time-value{ text-align:left; }
+.funds-setup-list{ display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+.funds-setup-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:14px; background:var(--surface); }
+.funds-setup-row small{ display:block; color:var(--exp-muted); font-size:12px; margin-top:2px; }
+.funds-small-btn{ padding:8px 16px; font-size:13px; margin-top:6px; }
+.funds-check-list{ display:flex; flex-direction:column; gap:6px; }
+.funds-check{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:var(--surface); cursor:pointer; font-size:14px; }
+.funds-check.taken{ opacity:.55; cursor:default; }
+.funds-check input{ width:18px; height:18px; accent-color:var(--exp-pink-deep); }
+.funds-check .expense-wallet-dot{ margin:0; }
+.funds-check-name{ flex:1; min-width:0; }
+.funds-check-name small{ display:block; font-size:11px; color:var(--exp-muted); }
+.funds-newacc{ margin-top:12px; }
+.funds-newacc summary{ cursor:pointer; font-weight:700; color:var(--exp-pink-deep); font-size:14px; margin-bottom:8px; }
+.funds-split{ display:flex; flex-direction:column; gap:8px; }
+.funds-split-row{ display:grid; grid-template-columns:1fr 130px; gap:4px 10px; align-items:center; padding:10px 12px; border-radius:14px; background:var(--surface); }
+.funds-split-row.off{ opacity:.55; }
+.funds-split-label{ display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; }
+.funds-split-label input{ width:18px; height:18px; accent-color:var(--exp-pink-deep); flex:none; }
+.funds-split-amt{ width:100%; box-sizing:border-box; border:none; border-bottom:2px solid var(--exp-pink); background:none; font-family:inherit; font-size:16px; font-weight:700; text-align:right; padding:4px 2px; color:var(--ink); outline:none; }
+.funds-split-extra{ grid-column:1 / -1; font-size:12px; color:var(--exp-muted); }
+.funds-split-extra .expense-modal-select{ margin:4px 0 0; padding:8px 12px; font-size:13px; }
+.funds-split-left{ text-align:right; font-weight:700; margin:12px 2px 0; }
+.funds-warn{ background:var(--tint-red); color:var(--ink-on-pastel); border-radius:12px; padding:8px 12px; font-size:13px; margin:-4px 0 8px; }
+@media (max-width:760px){
+  .funds-source{ flex-direction:column; text-align:center; gap:6px; padding:20px; }
+  .funds-pig-wrap{ flex-basis:auto; width:170px; }
+  .funds-chips, .funds-actions{ justify-content:center; }
+  .funds-grid{ grid-template-columns:1fr; }
+  .expense-mobile-tab-btn{ padding:6px 4px; font-size:11px; }
+  .expense-mobile-tab-add{ width:52px; height:52px; }
+}

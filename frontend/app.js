@@ -2045,7 +2045,7 @@ function expenseShiftPeriod(period, delta) {
 /* ---- open / load ---- */
 function openExpense() {
   showView('expense-view');
-  expenseActiveTab = 'calendar';
+  expenseActiveTab = 'funds';   // Money opens on Quỹ (funds.js)
   // Always open on the real current month: a new month = fresh numbers
   // (income/expenses at 0), while savings carry over. Past months stay
   // reachable with the ‹ › arrows.
@@ -2089,7 +2089,8 @@ function expenseSwitchTab(tab) {
 }
 
 function expenseRenderActiveTab() {
-  if (expenseActiveTab === 'overview') expenseRenderOverview();
+  if (expenseActiveTab === 'funds') { if (typeof fundsRender === 'function') fundsRender(); }
+  else if (expenseActiveTab === 'overview') expenseRenderOverview();
   else if (expenseActiveTab === 'calendar') expenseRenderCalendar();
   else if (expenseActiveTab === 'stats') expenseRenderStats();
   else if (expenseActiveTab === 'budget') expenseRenderBudget();
@@ -3160,8 +3161,10 @@ function expenseApplyData(data) {
 // Home money box: "+ Chi" / "+ Thu" open the same popups as Money, on this month's data.
 function homeMoneyAdd(kind) {
   var open = function () {
-    if (kind === 'income') expenseOpenIncomeModal(null, expenseTodayStr());
-    else expenseOpenEntryModal(null, expenseTodayStr());
+    // with Quỹ set up: + Chi records from a fund's own account, + Thu is Nhận lương
+    var funds = typeof fundsActive === 'function' && fundsActive();
+    if (kind === 'income') { if (funds) fundsOpenSalary(); else expenseOpenIncomeModal(null, expenseTodayStr()); }
+    else { if (funds) fundsOpenSpend(); else expenseOpenEntryModal(null, expenseTodayStr()); }
   };
   if (expenseData && expenseData.categories && expensePeriod === expenseCurrentPeriod()) { open(); return; }
   showLoading();
@@ -3239,7 +3242,9 @@ function expenseWireEvents() {
   document.getElementById('expense-view-stats-link').onclick = function () { expenseSwitchTab('stats'); };
   document.getElementById('expense-cal-grid').onclick = function (e) { var c = e.target.closest('[data-day]'); if (c) expenseOpenDay(c.dataset.day); };
   document.getElementById('expense-new-category-btn').onclick = function () { expenseOpenCategoryModal(null); };
-  document.getElementById('expense-mobile-add-btn').onclick = function () { expenseOpenEntryModal(null); };
+  document.getElementById('expense-mobile-add-btn').onclick = function () {
+    if (expenseActiveTab === 'funds' && typeof fundsActive === 'function' && fundsActive()) fundsOpenSpend(); else expenseOpenEntryModal(null);
+  };
 
   document.getElementById('expense-entry-category').onchange = expenseOnEntryCategoryChange;
   document.getElementById('expense-date-custom-input').onchange = function () { expensePickCustomDate(this.value); };

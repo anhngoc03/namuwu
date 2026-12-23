@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=83">
+  <link rel="stylesheet" href="/style.css?v=84">
   <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=78"></script>
 </head>
@@ -25,7 +25,8 @@
        sticks to the real viewport bottom outside the transformed #app-screen).
        app.js shows it only on the Expense page. ===== -->
   <div id="expense-mobile-tabbar" class="expense-mobile-tabbar">
-    <button class="expense-mobile-tab-btn active" data-tab="overview"><span>Overview</span></button>
+    <button class="expense-mobile-tab-btn active" data-tab="funds"><span>Quỹ</span></button>
+    <button class="expense-mobile-tab-btn" data-tab="overview"><span>Overview</span></button>
     <button class="expense-mobile-tab-btn" data-tab="calendar"><span>Calendar</span></button>
     <button class="expense-mobile-tab-add" id="expense-mobile-add-btn">＋</button>
     <button class="expense-mobile-tab-btn" data-tab="history"><span>History</span></button>
@@ -418,7 +419,8 @@
       <div id="expense-view" class="app-view" style="display:none;">
 
         <div class="expense-tabbar">
-          <button class="expense-tab-btn active" data-tab="overview">Overview</button>
+          <button class="expense-tab-btn active" data-tab="funds">Quỹ</button>
+          <button class="expense-tab-btn" data-tab="overview">Overview</button>
           <button class="expense-tab-btn" data-tab="calendar">Calendar</button>
           <button class="expense-tab-btn" data-tab="stats">Statistics</button>
           <button class="expense-tab-btn" data-tab="budget">Budget</button>
@@ -426,7 +428,17 @@
           <button class="expense-tab-btn" data-tab="categories">Categories</button>
         </div>
 
-        <div class="expense-panel" data-panel="overview">
+        <div class="expense-panel" data-panel="funds">
+          <div class="expense-month-row">
+            <button class="expense-month-nav expense-month-prev">‹</button>
+            <div class="expense-month-title">✿ <span id="funds-month-label"></span></div>
+            <button class="expense-month-nav expense-month-next">›</button>
+          </div>
+          <div class="expense-sub-line">Số dư là hiện tại · số chi tiêu theo tháng đang xem</div>
+          <div id="funds-root"></div>
+        </div>
+
+        <div class="expense-panel" data-panel="overview" style="display:none;">
           <div class="expense-month-row">
             <button class="expense-month-nav expense-month-prev">‹</button>
             <div class="expense-month-title">✿ <span id="expense-month-label"></span></div>
@@ -1675,7 +1687,8 @@
   <script src="/gas-bridge.js?v=78"></script>
   <script src="/converter.js?v=78"></script>
   <script src="/deco.js?v=78"></script>
-  <script src="/app.js?v=81"></script>
+  <script src="/app.js?v=82"></script>
+  <script src="/funds.js?v=1"></script>
   <script src="/work.js?v=81"></script>
   <script src="/posts.js?v=78"></script>
   <script src="/calendar.js?v=78"></script>
@@ -1686,7 +1699,7 @@
   <script src="/shopart.js?v=78"></script>
   <script src="/store.js?v=78"></script>
   <script src="/yearbudget.js?v=78"></script>
-  <script src="/home.js?v=82"></script>
+  <script src="/home.js?v=83"></script>
   <script src="/enter-confirm.js?v=78"></script>
 </body>
 </html>
