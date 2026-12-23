@@ -2786,3 +2786,19 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 }
 /* Home to-do: no score number and no impact tag (the Work page keeps both) */
 #home-todo-list .wt-score, #home-todo-list .wt-big{ display:none; }
+/* Home: shorter boxes — about 2 to-dos show, the rest scrolls; the money box matches */
+.home-split{ height:250px; }
+#home-todo-panel{ padding:var(--sp-4) var(--sp-5) !important; }
+#home-todo-panel .home-todo-header{ margin-bottom:var(--sp-3); }
+#home-todo-list .empty-state{ padding:var(--sp-2) var(--sp-4); }
+#home-todo-list .empty-state .empty-icon{ width:84px; margin-bottom:4px; }
+.home-money{ padding:var(--sp-3) var(--sp-3) !important; gap:2px; }
+.home-money-title{ margin-bottom:0; }
+.home-money-left{ font-size:22px; }
+.home-money-btns{ gap:6px; margin-top:6px; }
+.home-money-btns .pill-btn{ padding:7px 10px; font-size:13.5px; }
+@media (max-width:640px){
+  .home-split{ height:auto; }
+  .home-split > #home-todo-panel{ height:250px; }
+  .home-money{ padding:var(--sp-3) var(--sp-4) !important; }
+}
