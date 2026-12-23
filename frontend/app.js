@@ -3151,8 +3151,29 @@ function expenseApplyData(data) {
   // was picked outside the currently viewed month) — follow it either way.
   expenseData = expenseNormalize(data);
   expensePeriod = data.period;
-  expenseRenderShell();
-  expenseRenderActiveTab();
+  var ev = document.getElementById('expense-view');
+  if (ev && ev.style.display === 'block') { expenseRenderShell(); expenseRenderActiveTab(); }   // Money page open
+  // saved from the Home money box → its number follows
+  var mv = document.getElementById('menu-view');
+  if (mv && mv.style.display !== 'none' && typeof homeMoneyRefresh === 'function') homeMoneyRefresh();
+}
+// Home money box: "+ Chi" / "+ Thu" open the same popups as Money, on this month's data.
+function homeMoneyAdd(kind) {
+  var open = function () {
+    if (kind === 'income') expenseOpenIncomeModal(null, expenseTodayStr());
+    else expenseOpenEntryModal(null, expenseTodayStr());
+  };
+  if (expenseData && expenseData.categories && expensePeriod === expenseCurrentPeriod()) { open(); return; }
+  showLoading();
+  google.script.run
+    .withSuccessHandler(function (data) {
+      hideLoading();
+      expenseData = expenseNormalize(data);
+      expensePeriod = data.period;
+      open();
+    })
+    .withFailureHandler(expenseFail)
+    .getExpenseData(expenseCurrentPeriod());
 }
 function expenseFail(err) { hideLoading(); toast('Error: ' + err.message); }
 

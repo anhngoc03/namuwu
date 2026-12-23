@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=81">
+  <link rel="stylesheet" href="/style.css?v=82">
   <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=78"></script>
 </head>
@@ -130,7 +130,6 @@
               </svg>
             </a>
             <!-- what's left to spend today (anyone sees it) -->
-            <div class="nm-pill nm-left" id="nm-left" hidden title="Left to spend today"><small>today</small><b></b></div>
             <button type="button" class="nm-pill nm-round theme-switch nm-theme" id="nm-theme" aria-label="Light / dark mode"><span class="ts-sun">☼</span><span class="ts-moon">☾</span></button>
             <button type="button" class="nm-pill nm-round nm-only-in" id="nm-gear" aria-label="Settings" hidden>⚙︎</button>
           </div>
@@ -148,6 +147,7 @@
             </div>
           </div>
 
+          <div class="home-split">
           <div class="home-todo-panel" id="home-todo-panel">
             <div class="home-todo-header">
               <div class="home-todo-titlewrap">
@@ -158,6 +158,19 @@
               </div>
             </div>
             <div id="home-todo-list" class="home-todo-list"></div>
+          </div>
+
+          <!-- money for today (anyone sees the number; adding needs login) — home.js -->
+          <div class="home-todo-panel home-money" id="home-money">
+            <h2 class="home-todo-title home-money-title">HÔM NAY</h2>
+            <div class="home-money-cap">còn được tiêu</div>
+            <div class="home-money-left" id="home-money-left">…</div>
+            <div class="home-money-spent" id="home-money-spent"></div>
+            <div class="home-money-btns">
+              <button type="button" class="pill-btn" id="home-money-spend">+ Chi</button>
+              <button type="button" class="pill-btn secondary" id="home-money-income">+ Thu</button>
+            </div>
+          </div>
           </div>
         </section>
 
@@ -1660,7 +1673,7 @@
   <script src="/gas-bridge.js?v=78"></script>
   <script src="/converter.js?v=78"></script>
   <script src="/deco.js?v=78"></script>
-  <script src="/app.js?v=80"></script>
+  <script src="/app.js?v=81"></script>
   <script src="/work.js?v=80"></script>
   <script src="/posts.js?v=78"></script>
   <script src="/calendar.js?v=78"></script>
@@ -1671,7 +1684,7 @@
   <script src="/shopart.js?v=78"></script>
   <script src="/store.js?v=78"></script>
   <script src="/yearbudget.js?v=78"></script>
-  <script src="/home.js?v=80"></script>
+  <script src="/home.js?v=81"></script>
   <script src="/enter-confirm.js?v=78"></script>
 </body>
 </html>

@@ -10,16 +10,27 @@
   function unlocked() { return typeof personalUnlocked !== 'undefined' && personalUnlocked; }
   function $(id) { return document.getElementById(id); }
 
-  /* ---------------- what's left to spend today (anyone sees it) ---------------- */
+  /* ---------------- money for today (anyone sees it) — the box beside the to-do list ---------------- */
+  function vnd(n) { return (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString('vi-VN') + 'đ'; }
   function loadLeft() {
-    var el = $('nm-left'); if (!el) return;
+    var box = $('home-money'), el = $('home-money-left'), sp = $('home-money-spent');
+    if (!box || !el) return;
     call('getExpenseTodayTotal').then(function (r) {
-      if (!r || r.perDay == null) { el.hidden = true; return; }
-      var left = Math.round(r.perDay - (r.spent || 0));
-      el.querySelector('b').textContent = (left < 0 ? '-' : '') + Math.abs(left).toLocaleString('vi-VN') + 'đ';
-      el.classList.toggle('over', left < 0); el.hidden = false;
-    }).catch(function () { el.hidden = true; });
+      if (!r) return;
+      if (r.perDay == null) {          // no budgets set for this month yet
+        el.textContent = '—'; box.classList.remove('over');
+        sp.textContent = 'Chưa đặt ngân sách tháng này · hôm nay đã tiêu ' + vnd(r.total || 0);
+        return;
+      }
+      var left = r.perDay - (r.spent || 0);
+      var was = el.textContent;
+      el.textContent = vnd(left);
+      box.classList.toggle('over', left < 0);
+      sp.textContent = 'đã tiêu ' + vnd(r.total || 0) + ' / ' + vnd(r.perDay);
+      if (was !== '…' && was !== el.textContent && typeof animIn === 'function') animIn(el, 'anim-pop');
+    }).catch(function () { el.textContent = '—'; sp.textContent = ''; });
   }
+  window.homeMoneyRefresh = loadLeft;
   setInterval(function () { if (onHome()) loadLeft(); }, 120000);
 
   /* ---------------- ⚙ settings: reminders + this device's notifications ---------------- */
@@ -236,6 +247,8 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     if (!$('nm-star')) return;
+    $('home-money-spend').onclick = function () { requirePersonal(function () { homeMoneyAdd('spend'); }); };
+    $('home-money-income').onclick = function () { requirePersonal(function () { homeMoneyAdd('income'); }); };
     $('nm-star').onclick = function (e) { e.preventDefault(); star(); };
     $('nm-logout-no').onclick = function () { $('nm-logout-modal').classList.remove('active'); };
     $('nm-logout-yes').onclick = function () { $('nm-logout-modal').classList.remove('active'); lockPersonal('Logged out ✿'); homeRefresh(); };

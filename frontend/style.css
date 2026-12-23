@@ -2649,3 +2649,24 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 .wt-mx-legend i{ width:12px; height:12px; border-radius:4px; display:inline-block; }
 .wt-mx-legend i.b-now{ background:#ef6f86; } .wt-mx-legend i.b-plan{ background:#f0a35e; }
 .wt-mx-legend i.b-fit{ background:#6fb3ec; } .wt-mx-legend i.b-later{ background:#b7aeb0; }
+
+/* Home: to-do list (3/4) + money for today (1/4) — home.js */
+.home-split{ display:grid; grid-template-columns:minmax(0,3fr) minmax(0,1fr); gap:14px; align-items:start; }
+.home-money{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:var(--sp-5) var(--sp-3) !important; }
+.home-money-title{ font-size:16px !important; margin-bottom:4px; }
+.home-money-cap{ font-size:12px; font-weight:700; color:var(--exp-muted); }
+.home-money-left{ font-size:24px; font-weight:800; color:#2f9a6f; font-variant-numeric:tabular-nums; line-height:1.2; overflow-wrap:anywhere; }
+.home-money.over .home-money-left{ color:#d6485a; }
+:root[data-theme="dark"] .home-money-left{ color:#8fe0bd; } :root[data-theme="dark"] .home-money.over .home-money-left{ color:#ff8f9c; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .home-money-left{ color:#8fe0bd; } :root:not([data-theme="light"]) .home-money.over .home-money-left{ color:#ff8f9c; } }
+.home-money-spent{ font-size:11.5px; font-weight:700; color:var(--exp-muted); line-height:1.35; min-height:1em; }
+.home-money-btns{ display:flex; flex-direction:column; gap:8px; width:100%; margin-top:10px; }
+.home-money-btns .pill-btn{ width:100%; padding:9px 10px; font-size:14px; }
+@media (max-width:640px){
+  .home-split{ grid-template-columns:1fr; }
+  .home-money{ order:-1; display:grid; grid-template-columns:1fr auto; grid-template-areas:"cap btns" "left btns" "spent btns"; text-align:left; align-items:center; justify-items:start; padding:var(--sp-4) !important; }
+  .home-money-title{ display:none; }
+  .home-money-cap{ grid-area:cap; } .home-money-left{ grid-area:left; } .home-money-spent{ grid-area:spent; }
+  .home-money-btns{ grid-area:btns; width:auto; margin-top:0; }
+  .home-money-btns .pill-btn{ width:auto; padding:8px 14px; }
+}
