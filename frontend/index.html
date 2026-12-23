@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=82">
+  <link rel="stylesheet" href="/style.css?v=83">
   <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=78"></script>
 </head>
@@ -983,33 +983,35 @@
         <h3>Cách chấm điểm</h3>
         <button id="wt-help-close" class="modal-close">✕</button>
       </div>
-      <p class="wt-help-lead"><b>Điểm = Gấp × Tác động</b> (1–25). Gấp tự tính theo số ngày còn lại tới hạn, tác động bạn chọn khi thêm việc. Việc điểm cao lên đầu; bằng điểm thì việc hạn sớm hơn lên trước.</p>
+      <p class="wt-help-lead"><b>Điểm = Gấp × Độ khó</b> (1–25). Gấp tự tính theo số ngày còn lại tới hạn, độ khó bạn chọn khi thêm việc: việc càng khó điểm càng cao để bắt tay sớm, khỏi dồn sát hạn. Điểm cao lên đầu; bằng điểm thì việc hạn sớm hơn lên trước.</p>
       <div class="wt-help-cap">Bảng điểm</div>
       <div class="wt-matrix-wrap">
       <table class="wt-matrix">
-        <tr><th class="wt-mx-corner" rowspan="2">Tác động ↓<br>Gấp →</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+        <tr><th class="wt-mx-corner" rowspan="2">Độ khó ↓<br>Gấp →</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
         <tr><th class="wt-mx-sub">&gt;14 ngày<br>hoặc không hạn</th><th class="wt-mx-sub">8–14 ngày</th><th class="wt-mx-sub">3–7 ngày</th><th class="wt-mx-sub">1–2 ngày</th><th class="wt-mx-sub">Hôm nay<br>hoặc quá hạn</th></tr>
-        <tr><th class="wt-mx-row"><b>5</b> Rất lớn</th><td class="b-fit">5</td><td class="b-plan">10</td><td class="b-now">15</td><td class="b-now">20</td><td class="b-now">25</td></tr>
-        <tr><th class="wt-mx-row"><b>4</b> Lớn</th><td class="b-fit">4</td><td class="b-plan">8</td><td class="b-plan">12</td><td class="b-now">16</td><td class="b-now">20</td></tr>
+        <tr><th class="wt-mx-row"><b>5</b> Rất khó</th><td class="b-fit">5</td><td class="b-plan">10</td><td class="b-now">15</td><td class="b-now">20</td><td class="b-now">25</td></tr>
+        <tr><th class="wt-mx-row"><b>4</b> Khó</th><td class="b-fit">4</td><td class="b-plan">8</td><td class="b-plan">12</td><td class="b-now">16</td><td class="b-now">20</td></tr>
         <tr><th class="wt-mx-row"><b>3</b> Vừa</th><td class="b-later">3</td><td class="b-fit">6</td><td class="b-plan">9</td><td class="b-plan">12</td><td class="b-now">15</td></tr>
-        <tr><th class="wt-mx-row"><b>2</b> Nhỏ</th><td class="b-later">2</td><td class="b-fit">4</td><td class="b-fit">6</td><td class="b-plan">8</td><td class="b-plan">10</td></tr>
-        <tr><th class="wt-mx-row"><b>1</b> Rất nhỏ</th><td class="b-later">1</td><td class="b-later">2</td><td class="b-later">3</td><td class="b-fit">4</td><td class="b-fit">5</td></tr>
+        <tr><th class="wt-mx-row"><b>2</b> Dễ</th><td class="b-later">2</td><td class="b-fit">4</td><td class="b-fit">6</td><td class="b-plan">8</td><td class="b-plan">10</td></tr>
+        <tr><th class="wt-mx-row"><b>1</b> Rất dễ</th><td class="b-later">1</td><td class="b-later">2</td><td class="b-later">3</td><td class="b-fit">4</td><td class="b-fit">5</td></tr>
       </table>
       </div>
       <div class="wt-mx-legend">
-        <span><i class="b-now"></i>15–25 Làm ngay</span>
+        <span><i class="b-now"></i>15+ Làm ngay</span>
         <span><i class="b-plan"></i>8–14 Lên lịch sớm</span>
         <span><i class="b-fit"></i>4–7 Xen lúc trống</span>
         <span><i class="b-later"></i>1–3 Để sau</span>
       </div>
-      <div class="wt-help-cap">Chọn mức tác động</div>
+      <div class="wt-help-cap">Chọn độ khó</div>
       <table class="wt-help-table">
-        <tr><td>5 Rất lớn</td><td>Lãnh đạo/đơn vị ngoài chờ, trễ là hỏng việc lớn hoặc bị kiểm tra</td></tr>
-        <tr><td>4 Lớn</td><td>Ảnh hưởng cả phòng/nhiều người, khó làm lại</td></tr>
-        <tr><td>3 Vừa</td><td>Ảnh hưởng vài người hoặc việc chung của nhóm</td></tr>
-        <tr><td>2 Nhỏ</td><td>Chủ yếu ảnh hưởng mình, dễ bù lại</td></tr>
-        <tr><td>1 Rất nhỏ</td><td>Làm lúc rảnh cũng được</td></tr>
+        <tr><td>5 Rất khó</td><td>Mất vài ngày, hoặc phải chờ người khác</td></tr>
+        <tr><td>4 Khó</td><td>Khoảng 2–3 ngày</td></tr>
+        <tr><td>3 Vừa</td><td>Nửa ngày đến 1 ngày</td></tr>
+        <tr><td>2 Dễ</td><td>1–2 giờ</td></tr>
+        <tr><td>1 Rất dễ</td><td>Khoảng 15 phút</td></tr>
       </table>
+      <div class="wt-help-cap">Tác động (không bắt buộc)</div>
+      <p class="wt-help-lead">Để trống với việc thường. Chỉ chọn khi việc tầm lớn hơn (ảnh hưởng cả phòng, lãnh đạo hay đơn vị ngoài chờ): <b>Lớn ×1,5</b>, <b>Rất lớn ×2</b>, làm tròn. Ví dụ Gấp 4 × Khó 3 = 12, có Tác động lớn thành 18.</p>
       <p class="wt-help-note">Việc đã tích xong bị gạch, xuống cuối danh sách và tự xoá sau 3 ngày.</p>
     </div>
   </div>
@@ -1674,7 +1676,7 @@
   <script src="/converter.js?v=78"></script>
   <script src="/deco.js?v=78"></script>
   <script src="/app.js?v=81"></script>
-  <script src="/work.js?v=80"></script>
+  <script src="/work.js?v=81"></script>
   <script src="/posts.js?v=78"></script>
   <script src="/calendar.js?v=78"></script>
   <script src="/foodart.js?v=78"></script>

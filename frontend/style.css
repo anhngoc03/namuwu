@@ -2670,3 +2670,12 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
   .home-money-btns{ grid-area:btns; width:auto; margin-top:0; }
   .home-money-btns .pill-btn{ width:auto; padding:8px 14px; }
 }
+
+/* to-do: optional impact chips + its tag on a row */
+.wt-imp-pick{ display:flex; flex-wrap:wrap; gap:5px; }
+.wt-imp-pick button{ border:2px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:5px 11px;
+  font-family:inherit; font-weight:800; font-size:12.5px; cursor:pointer; transition:transform .15s ease, background .2s ease, border-color .2s ease, color .2s ease; }
+.wt-imp-pick button:active{ transform:scale(.92); }
+.wt-imp-pick button.active{ background:var(--pink-deep); border-color:var(--pink-deep); color:#fff; }
+.wt-big{ background:#ffe1e6; color:#c0506a; border-radius:999px; padding:1px 8px; font-weight:800; }
+.wt-setup code{ white-space:pre-wrap; }

@@ -1051,11 +1051,13 @@ function workTaskOut_(r) {
     repeat: r.repeat_every || '', subtasks: Array.isArray(r.subtasks) ? r.subtasks : [],
     timeSpent: Number(r.time_spent) || 0, timerStartedAt: r.timer_started_at || null,
     doneAt: r.done_at || null, createdAt: r.created_at,
-    impact: r.impact === null || r.impact === undefined ? null : Number(r.impact)
+    impact: r.impact === null || r.impact === undefined ? null : Number(r.impact),
+    difficulty: r.difficulty === null || r.difficulty === undefined ? null : Number(r.difficulty)
   };
 }
-// The to-do list (12/2026) keeps each task's impact (1–5) in work_tasks.impact
-// (supabase/work_todo.sql). Rows without one are from the old Work and are not shown;
+// The to-do list (12/2026) keeps each task's difficulty (1–5) in work_tasks.difficulty and an
+// optional impact (4 = Lớn ×1.5, 5 = Rất lớn ×2) in work_tasks.impact (supabase/work_todo.sql).
+// Rows with neither are from the old Work and are not shown;
 // the page offers to delete them. Ticked to-dos stay 3 days, then are removed here.
 const WORK_DONE_KEEP_MS_ = 3 * 24 * 3600 * 1000;
 async function getWorkData(env) {
@@ -1064,25 +1066,27 @@ async function getWorkData(env) {
   catch (e) { groups = await sb(env, 'work_groups?select=id,name&order=name.asc'); }   // posts_calendar.sql not run yet
   groups = groups.map(function (g) { return { id: g.id, name: g.name, hasPosts: g.has_posts === true }; });
   let ready = true;
-  try { await sb(env, 'work_tasks?select=impact&limit=1'); } catch (e) { ready = false; }   // work_todo.sql not run yet
+  try { await sb(env, 'work_tasks?select=difficulty,impact&limit=1'); } catch (e) { ready = false; }   // work_todo.sql not run yet
   if (ready) {
     const cutoff = new Date(Date.now() - WORK_DONE_KEEP_MS_).toISOString();
-    await sb(env, 'work_tasks?impact=not.is.null&status=eq.done&done_at=lt.' + encodeURIComponent(cutoff), { method: 'DELETE', prefer: 'return=minimal' });
+    await sb(env, 'work_tasks?or=(difficulty.not.is.null,impact.not.is.null)&status=eq.done&done_at=lt.' + encodeURIComponent(cutoff), { method: 'DELETE', prefer: 'return=minimal' });
   }
   const tasks = await sb(env, 'work_tasks?select=*&order=id.desc&limit=5000');
   return { groups: groups, tasks: tasks.map(workTaskOut_), ready: ready, today: expenseTodayStr_(), now: new Date().toISOString() };
 }
-// To-do list: add / edit one item (title, group, deadline, impact 1–5).
+// To-do list: add / edit one item (title, group, deadline, difficulty 1–5, optional impact 4/5).
 async function saveWorkTodo(env, [t]) {
   t = t || {};
   const title = String(t.title || '').trim().slice(0, 200);
   if (!title) throw new Error('Nhập nội dung việc cần làm đã');
-  const impact = Math.round(Number(t.impact));
-  if (!(impact >= 1 && impact <= 5)) throw new Error('Chọn mức tác động 1–5');
+  const difficulty = Math.round(Number(t.difficulty));
+  if (!(difficulty >= 1 && difficulty <= 5)) throw new Error('Chọn độ khó 1–5');
+  const impact = [4, 5].indexOf(Number(t.impact)) !== -1 ? Number(t.impact) : null;
   const row = {
     title: title,
     group_id: t.groupId ? Number(t.groupId) : null,
     due_date: /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') ? t.due : null,
+    difficulty: difficulty,
     impact: impact
   };
   if (t.id) {
@@ -1093,9 +1097,9 @@ async function saveWorkTodo(env, [t]) {
   }
   return getWorkData(env);
 }
-// Removes every task from the old Work (no impact). Only runs when the person confirms on the page.
+// Removes every task from the old Work (no difficulty, no impact). Only runs when the person confirms on the page.
 async function clearOldWorkTasks(env) {
-  await sb(env, 'work_tasks?impact=is.null', { method: 'DELETE', prefer: 'return=minimal' });
+  await sb(env, 'work_tasks?difficulty=is.null&impact=is.null', { method: 'DELETE', prefer: 'return=minimal' });
   return getWorkData(env);
 }
 // Only the fields a person can edit, cleaned up.
@@ -1260,7 +1264,7 @@ async function deleteWorkGroup(env, [id]) {
 // Public (Home, before the password): only numbers, never task names.
 async function getWorkHomeSummary(env) {
   let rows;
-  try { rows = await sb(env, 'work_tasks?status=in.(todo,doing)&impact=not.is.null&select=status,due_date,subtasks'); }
+  try { rows = await sb(env, 'work_tasks?status=in.(todo,doing)&or=(difficulty.not.is.null,impact.not.is.null)&select=status,due_date,subtasks'); }
   catch (e) {                                      // work_todo.sql not run yet → old rows
     try { rows = await sb(env, 'work_tasks?status=in.(todo,doing)&select=status,due_date,subtasks'); }
     catch (e2) { return { ready: false }; }        // tables not created yet
@@ -1738,7 +1742,7 @@ async function reminderItems_(env, day, cfg, includeLate) {
   const items = [];
   if (cfg.sources.work) {
     let rows = [];
-    try { rows = await sb(env, 'work_tasks?status=neq.done&impact=not.is.null&select=title,due_date,subtasks'); }
+    try { rows = await sb(env, 'work_tasks?status=neq.done&or=(difficulty.not.is.null,impact.not.is.null)&select=title,due_date,subtasks'); }
     catch (e) { try { rows = await sb(env, 'work_tasks?status=neq.done&select=title,due_date,subtasks'); } catch (e2) { rows = []; } }
     rows.forEach((r) => {
       let eff = r.due_date || '';
