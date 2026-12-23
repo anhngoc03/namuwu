@@ -19,14 +19,14 @@
       if (!r) return;
       if (r.perDay == null) {          // no budgets set for this month yet
         el.textContent = '—'; box.classList.remove('over');
-        sp.textContent = 'Chưa đặt ngân sách tháng này · hôm nay đã tiêu ' + vnd(r.total || 0);
+        sp.textContent = 'No budget this month · spent ' + vnd(r.total || 0) + ' today';
         return;
       }
       var left = r.perDay - (r.spent || 0);
       var was = el.textContent;
       el.textContent = vnd(left);
       box.classList.toggle('over', left < 0);
-      sp.textContent = 'đã tiêu ' + vnd(r.spent || 0) + ' / ' + vnd(r.perDay);
+      sp.textContent = 'spent ' + vnd(r.spent || 0) + ' / ' + vnd(r.perDay);
       if (was !== '…' && was !== el.textContent && typeof animIn === 'function') animIn(el, 'anim-pop');
     }).catch(function () { el.textContent = '—'; sp.textContent = ''; });
   }

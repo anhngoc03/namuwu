@@ -2768,3 +2768,19 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 .funds-card-icon{ background:var(--fund-tint); }
 #expense-transfers-list .expense-transfers-head{ margin:0 0 4px; }
 #expense-transfers-list .expense-transfers-title{ font-weight:700; font-size:16px; }
+
+/* Home: the to-do box and the money box share one fixed height; a long to-do list scrolls inside */
+.home-split{ align-items:stretch; height:440px; }
+.home-split > .home-todo-panel{ height:100%; min-height:0; box-sizing:border-box; }
+#home-todo-panel{ display:flex; flex-direction:column; }
+#home-todo-panel .home-todo-header{ flex:none; }
+#home-todo-list{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:2px 4px 6px 2px; margin-right:-4px;
+  scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+#home-todo-list::-webkit-scrollbar{ width:6px; }
+#home-todo-list::-webkit-scrollbar-thumb{ background:var(--line); border-radius:6px; }
+.home-money{ justify-content:center; }
+@media (max-width:640px){
+  .home-split{ height:auto; }
+  .home-split > .home-money{ height:auto; }
+  .home-split > #home-todo-panel{ height:440px; }
+}
