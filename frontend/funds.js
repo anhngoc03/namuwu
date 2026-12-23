@@ -11,7 +11,10 @@
   'use strict';
 
   var KIND_LABEL = { source: 'Nguồn', emergency: 'Khẩn cấp', fixed: 'Nhà và cố định', personal: 'Chi cho cá nhân', other: 'Quỹ khác' };
-  var KIND_TINT = { emergency: 'var(--tint-red)', fixed: 'var(--tint-mint)', personal: 'var(--tint-pink)', other: 'var(--tint-lilac)', source: 'var(--tint-warn)' };
+  var KIND_TINT = { emergency: 'red', fixed: 'mint', personal: 'pink', other: 'lilac', source: 'warn' };
+  // each fund's frame colour: the one picked in ⚙ Settings, else its kind's
+  function tintKey(f) { return /^(pink|mint|lilac|warn|peach|red)$/.test(f.color || '') ? f.color : KIND_TINT[f.kind]; }
+  function tintVar(f) { return 'var(--tint-' + tintKey(f) + ')'; }
   var coinDrop = false;   // a salary just landed → the coins fall in once
 
   function $(id) { return document.getElementById(id); }
@@ -146,7 +149,7 @@
     if (pig3d) { go(pig3d); return; }
     if (pig3dTried) return;
     pig3dTried = true;
-    import('/lib/pig3d.js?v=2').then(function (m) { pig3d = m; go(m); var e2 = $('funds-pig'); if (e2 && e2 !== el) go(m); }).catch(function () {});
+    import('/lib/pig3d.js?v=3').then(function (m) { pig3d = m; go(m); var e2 = $('funds-pig'); if (e2 && e2 !== el) go(m); }).catch(function () {});
   }
   // how full the pig looks: against one month of what you split (or 20 million before anything is set)
   function piggyRatio(bal) {
@@ -239,7 +242,7 @@
     } else {
       if (f.target) body = bar(bal / f.target * 100, 'funds-fill-other') + '<div class="funds-meta money"><span>' + Math.round(Math.max(0, bal) / f.target * 100) + '%</span><span>' + fmt(f.target) + '</span></div>';
     }
-    return '<div class="funds-card" style="--fund-tint:' + KIND_TINT[f.kind] + '">' +
+    return '<div class="funds-card" style="--fund-tint:' + tintVar(f) + '">' +
       '<div class="funds-card-head"><span class="funds-card-icon">✿</span><span class="funds-card-name">' + esc(title(f)) +
         (LEVEL[f.kind] ? '<small>' + esc(f.name) + '</small>' : '') + '</span>' +
         '<button class="acc-edit-icon-btn" data-edit="' + esc(f.id) + '" title="Edit">✎</button></div>' +
@@ -304,29 +307,56 @@
       .withFailureHandler(expenseFail)[name].apply(null, payload);
   }
 
-  /* ---------------- ⚙ setup: the split + the list of funds ---------------- */
+  /* ---------------- ⚙ setup: pig name, the split, each fund's name + frame colour ---------------- */
+  var TINTS = ['pink', 'mint', 'lilac', 'warn', 'peach', 'red'];
+  function swatches(f) {
+    var cur = tintKey(f);
+    return '<div class="funds-swatches" data-fs-color="' + esc(f.id) + '">' + TINTS.map(function (t) {
+      return '<button type="button" class="funds-swatch' + (t === cur ? ' on' : '') + '" data-t="' + t + '" style="background:var(--tint-' + t + ')" aria-label="' + t + '"></button>';
+    }).join('') + '</div>';
+  }
   function openSetup() {
     var c = cfg();
     var src0 = fundBy('source');
-    var html = '<div class="expense-field-caption">Tên heo</div><input type="text" id="fs-pig-name" class="funds-text" maxlength="40" value="' + esc(src0 ? src0.name : 'Nguồn') + '">' +
-      '<div class="expense-field-caption">Gửi sổ tiết kiệm mỗi tháng</div>' + amountField('fs-savings', c.split.savings) +
-      '<div class="expense-field-caption">Góp quỹ chung mỗi tháng (tiêu ở mục Love)</div>' + amountField('fs-love', c.split.love) +
-      '<div class="expense-field-caption">Các quỹ</div><div class="funds-setup-list">' +
-      [fundBy('source')].concat(ordered()).map(function (f) {
-        return '<div class="funds-setup-row"><span><b>' + esc(f.kind === 'source' ? f.name : title(f)) + '</b><small>' + (LEVEL[f.kind] ? esc(f.name) + ' · ' : '') +
-          (f.wallets.length ? f.wallets.map(walletName).map(esc).join(', ') : 'chưa gắn tài khoản') +
-          (f.monthly && f.kind !== 'source' && f.kind !== 'other' ? ' · ' + fmt(f.monthly) + '/tháng' : '') + '</small></span>' +
-          '<button class="acc-edit-icon-btn" data-fs-edit="' + esc(f.id) + '">✎</button></div>';
-      }).join('') + '</div>' +
+    var rows = ordered().map(function (f) {
+      return '<div class="funds-setup-row funds-setup-edit">' +
+        '<div class="funds-setup-top"><b>' + esc(title(f)) + '</b>' +
+          '<button class="acc-edit-icon-btn" data-fs-edit="' + esc(f.id) + '" title="Edit">✎</button></div>' +
+        '<input type="text" class="funds-text" data-fs-name="' + esc(f.id) + '" maxlength="40" value="' + esc(f.name) + '" aria-label="Name">' +
+        (f.kind === 'emergency' ? '<div class="expense-field-caption">Goal</div>' + amountField('fs-target-' + f.id, f.target) : '') +
+        swatches(f) +
+        '<small>' + (f.wallets.length ? f.wallets.map(walletName).map(esc).join(', ') : 'No account yet') +
+          (f.monthly && f.kind !== 'other' ? ' · ' + fmt(f.monthly) + '/month' : '') + '</small>' +
+      '</div>';
+    }).join('');
+    var html = '<div class="expense-field-caption">Pig name</div><input type="text" id="fs-pig-name" class="funds-text" maxlength="40" value="' + esc(src0 ? src0.name : 'Nguồn') + '">' +
+      '<div class="expense-field-caption">Savings deposit per month</div>' + amountField('fs-savings', c.split.savings) +
+      '<div class="expense-field-caption">Couple fund per month (spent in Love)</div>' + amountField('fs-love', c.split.love) +
+      '<div class="expense-field-caption">Funds</div><div class="funds-setup-list">' +
+        '<div class="funds-setup-row"><span><b>' + esc(src0 ? src0.name : 'Nguồn') + '</b><small>' + (src0 && src0.wallets.length ? src0.wallets.map(walletName).map(esc).join(', ') : 'No account yet') + '</small></span>' +
+        '<button class="acc-edit-icon-btn" data-fs-edit="' + esc(src0 ? src0.id : '') + '" title="Edit">✎</button></div>' +
+        rows + '</div>' +
       '<button class="pill-btn secondary funds-small-btn" id="fs-add-other">＋ Add fund</button>';
-    var body = modal('Quỹ', html, function () {
+    var body = modal('Settings', html, function () {
       var n = clone(c);
       n.split = { savings: amt('fs-savings'), love: amt('fs-love') };
       var pn = $('fs-pig-name').value.trim();
-      if (pn) n.funds.forEach(function (f) { if (f.kind === 'source') f.name = pn; });
-      run('saveMoneyFunds', [n, expensePeriod], function () { toast('Đã lưu ✿'); });
+      n.funds.forEach(function (f) {
+        if (f.kind === 'source') { if (pn) f.name = pn; return; }
+        var nm = body.querySelector('[data-fs-name="' + f.id + '"]');
+        if (nm && nm.value.trim()) f.name = nm.value.trim();
+        var sw = body.querySelector('[data-fs-color="' + f.id + '"] .on');
+        if (sw) f.color = sw.dataset.t;
+        if ($('fs-target-' + f.id)) f.target = amt('fs-target-' + f.id);
+      });
+      run('saveMoneyFunds', [n, expensePeriod], function () { toast('Saved ✿'); });
     });
     body.querySelectorAll('[data-fs-edit]').forEach(function (b) { b.onclick = function () { openFund(fundById(b.dataset.fsEdit)); }; });
+    body.querySelectorAll('.funds-swatch').forEach(function (b) {
+      b.onclick = function () {
+        b.parentNode.querySelectorAll('.funds-swatch').forEach(function (x) { x.classList.toggle('on', x === b); });
+      };
+    });
     $('fs-add-other').onclick = function () { openFund(null); };
   }
 
@@ -350,22 +380,25 @@
         (others.length ? '<small>' + esc(others.join(', ')) + '</small>' : '') + '</span><b class="money">' + fmt(w.balance) + '</b></label>' +
         '<button type="button" class="acc-edit-icon-btn" data-acc="' + w.id + '" title="Edit">✎</button></div>';
     }).join('');
-    var html = '<div class="expense-field-caption">Tên quỹ</div><input type="text" id="ff-name" class="funds-text" maxlength="40" value="' + esc(name) + '" placeholder="Máy ảnh">' +
-      (f.kind === 'emergency' || f.kind === 'fixed' || f.kind === 'personal' ? '<div class="expense-field-caption">Mỗi tháng chuyển vào</div>' + amountField('ff-monthly', monthly) : '') +
-      (f.kind === 'emergency' || f.kind === 'other' ? '<div class="expense-field-caption">Mục tiêu</div>' + amountField('ff-target', target) : '') +
-      '<div class="expense-field-caption">Tài khoản</div><div class="funds-check-list">' + list + '</div>' +
+    // a level's ✎: monthly amount + accounts only (name and colour live in ⚙ Settings); Nguồn: accounts; a Quỹ khác: name, goal, accounts
+    var isLevel = !!LEVEL[f.kind], isOther = f.kind === 'other';
+    var html = (isOther ? '<div class="expense-field-caption">Name</div><input type="text" id="ff-name" class="funds-text" maxlength="40" value="' + esc(name) + '" placeholder="Camera">' : '') +
+      (isLevel ? '<div class="expense-field-caption">Monthly amount</div>' + amountField('ff-monthly', monthly) : '') +
+      (isOther ? '<div class="expense-field-caption">Goal</div>' + amountField('ff-target', target) : '') +
+      '<div class="expense-field-caption">Accounts</div><div class="funds-check-list">' + list + '</div>' +
       '<details class="funds-newacc"><summary>＋ Add account</summary>' +
-        '<input type="text" id="ff-acc-name" class="funds-text" maxlength="40" placeholder="Ngân hàng + tên gọi">' +
-        '<div class="expense-field-caption">Số dư</div>' + amountField('ff-acc-open', 0) +
+        '<input type="text" id="ff-acc-name" class="funds-text" maxlength="40" placeholder="Bank + nickname">' +
+        '<div class="expense-field-caption">Balance</div>' + amountField('ff-acc-open', 0) +
         '<button class="pill-btn secondary funds-small-btn" id="ff-acc-add">Add account</button></details>' +
-      (f.kind === 'other' && !isNew ? '<button type="button" class="expense-danger-link" id="ff-delete" style="display:block">Delete fund</button>' : '');
-    var body = modal(isNew ? 'Quỹ mới' : (f.kind === 'source' ? f.name : title(f)), html, function () {
-      var n = clone(c), nm = $('ff-name').value.trim();
-      if (!nm) { toast('Nhập tên quỹ'); return; }
-      var item = { id: f.id, kind: f.kind, name: nm, wallets: fundDraftChecked.slice(), monthly: $('ff-monthly') ? amt('ff-monthly') : 0, target: $('ff-target') ? amt('ff-target') : 0 };
+      (isOther && !isNew ? '<button type="button" class="expense-danger-link" id="ff-delete" style="display:block">Delete fund</button>' : '');
+    var body = modal(isNew ? 'New fund' : (f.kind === 'source' ? f.name : title(f) + (isLevel ? ' · ' + f.name : '')), html, function () {
+      var n = clone(c), nm = isOther ? $('ff-name').value.trim() : f.name;
+      if (!nm) { toast('Enter a name'); return; }
+      var item = { id: f.id, kind: f.kind, name: nm, color: f.color || '', wallets: fundDraftChecked.slice(),
+        monthly: $('ff-monthly') ? amt('ff-monthly') : (f.monthly || 0), target: $('ff-target') ? amt('ff-target') : (f.target || 0), note: f.note || '' };
       var i = n.funds.findIndex(function (x) { return x.id === f.id; });
       if (i === -1) n.funds.push(item); else n.funds[i] = item;
-      run('saveMoneyFunds', [n, expensePeriod], function () { toast('Đã lưu ✿'); });
+      run('saveMoneyFunds', [n, expensePeriod], function () { toast('Saved ✿'); });
     });
     body.querySelectorAll('[data-acc]').forEach(function (b) {
       b.onclick = function () { closeModal(); expenseOpenWalletModal(expenseWalletById(b.dataset.acc)); };
@@ -379,9 +412,9 @@
     });
     $('ff-acc-add').onclick = function () {
       var an = $('ff-acc-name').value.trim();
-      if (!an) { toast('Nhập tên tài khoản'); return; }
-      if (/\d{6,}/.test(an.replace(/[\s.-]/g, ''))) { toast('Đừng ghi số tài khoản, chỉ cần tên gọi'); return; }
-      var draft = { name: $('ff-name').value, monthly: $('ff-monthly') ? amt('ff-monthly') : monthly, target: $('ff-target') ? amt('ff-target') : target };
+      if (!an) { toast('Enter an account name'); return; }
+      if (/\d{6,}/.test(an.replace(/[\s.-]/g, ''))) { toast('No account numbers, just a nickname'); return; }
+      var draft = { name: $('ff-name') ? $('ff-name').value : name, monthly: $('ff-monthly') ? amt('ff-monthly') : monthly, target: $('ff-target') ? amt('ff-target') : target };
       var before = (expenseData.wallets || []).map(function (w) { return w.id; });
       showLoading();
       google.script.run.withSuccessHandler(function (data) {
@@ -395,7 +428,7 @@
     };
     if ($('ff-delete')) $('ff-delete').onclick = function () {
       closeModal();
-      expenseConfirm('Xoá quỹ "' + f.name + '"? Tài khoản và các khoản thu chi cũ vẫn giữ nguyên.', function () {
+      expenseConfirm('Delete fund "' + f.name + '"? Its accounts and past entries stay.', function () {
         var n = clone(c); n.funds = n.funds.filter(function (x) { return x.id !== f.id; });
         run('saveMoneyFunds', [n, expensePeriod]);
       });
@@ -405,24 +438,24 @@
   /* ---------------- Nhận lương ---------------- */
   function openSalary(presetAmount) {
     var c = cfg(), src = fundBy('source');
-    if (!c.saved || !src || !src.wallets.length) { toast('Chưa có tài khoản cho Nguồn'); openFund(src || fundBy('source')); return; }
+    if (!c.saved || !src || !src.wallets.length) { toast('Link an account to ' + (src ? src.name : 'Nguồn') + ' first'); openFund(src || fundBy('source')); return; }
     var rows = '', targets = c.funds.filter(function (f) { return f.kind === 'emergency' || f.kind === 'fixed' || f.kind === 'personal'; });
-    rows += splitRow('sv', 'Gửi sổ tiết kiệm', c.split.savings, '');
-    rows += splitRow('lv', 'Góp quỹ chung', c.split.love, '');
+    rows += splitRow('sv', 'Savings deposit', c.split.savings, '');
+    rows += splitRow('lv', 'Couple fund', c.split.love, '');
     targets.forEach(function (f) {
       rows += splitRow('f-' + f.id, title(f) + ' · ' + f.name, f.wallets.length ? f.monthly : 0,
         f.wallets.length ? (f.wallets.length > 1 ? '<select class="expense-modal-select funds-split-wallet" id="fsw-' + esc(f.id) + '">' + walletOptions(f) + '</select>' : '<small>→ ' + esc(walletName(f.wallets[0])) + '</small>')
-          : '<small>chưa gắn tài khoản</small>', !f.wallets.length);
+          : '<small>No account yet</small>', !f.wallets.length);
     });
-    var html = '<div class="expense-field-caption">Số tiền nhận</div>' + amountField('fsal-amount', presetAmount || 0) +
-      '<div class="expense-field-caption">Vào tài khoản Nguồn</div><select class="expense-modal-select" id="fsal-wallet">' + walletOptions(src, src.wallets[0]) + '</select>' +
-      '<div class="expense-field-caption">Ngày</div><input type="date" id="fsal-date" value="' + defDate() + '">' +
-      '<div class="expense-field-caption">Ghi chú</div><input type="text" id="fsal-note" class="funds-text" maxlength="80" placeholder="Lương tháng ' + Number((defDate()).slice(5, 7)) + '">' +
+    var html = '<div class="expense-field-caption">Amount received</div>' + amountField('fsal-amount', presetAmount || 0) +
+      '<div class="expense-field-caption">Into account</div><select class="expense-modal-select" id="fsal-wallet">' + walletOptions(src, src.wallets[0]) + '</select>' +
+      '<div class="expense-field-caption">Date</div><input type="date" id="fsal-date" value="' + defDate() + '">' +
+      '<div class="expense-field-caption">Note</div><input type="text" id="fsal-note" class="funds-text" maxlength="80" placeholder="Salary ' + Number((defDate()).slice(5, 7)) + '">' +
       '<div class="expense-field-caption">Chia</div><div class="funds-split">' + rows + '</div>' +
       '<div class="funds-split-left money" id="fsal-left"></div>';
     var body = modal('+ Income', html, function () {
       var amount = amt('fsal-amount');
-      if (!amount) { toast('Nhập số tiền'); return; }
+      if (!amount) { toast('Enter an amount'); return; }
       var on = function (k) { var cb = $('fsc-' + k); return cb && cb.checked ? amt('fsa-' + k) : 0; };
       var moves = [];
       targets.forEach(function (f) {
@@ -431,7 +464,7 @@
         moves.push({ to: sel ? Number(sel.value) : f.wallets[0], fund: f.id, amount: a });
       });
       var p = { amount: amount, walletId: Number($('fsal-wallet').value), date: $('fsal-date').value, source: $('fsal-note').value.trim(), savings: on('sv'), love: on('lv'), moves: moves };
-      run('receiveMoneySalary', [p], function () { coinDrop = true; toast('Đã nhận và chia ✿'); });
+      run('receiveMoneySalary', [p], function () { coinDrop = true; toast('Received and split ✿'); });
     }, 'Confirm');
     var recalc = function () {
       var left = amt('fsal-amount');
@@ -440,7 +473,7 @@
         if (cb.checked) left -= expenseAmountInputValue(a);
       });
       var el = $('fsal-left');
-      el.textContent = 'Còn lại ở Nguồn: ' + fmt(left);
+      el.textContent = 'Left in ' + (src ? src.name : 'Nguồn') + ': ' + fmt(left);
       el.classList.toggle('neg', left < 0);
     };
     body.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', recalc); i.addEventListener('change', recalc); });
@@ -455,10 +488,10 @@
   /* ---------------- Nguồn › + Spend: split what is in Nguồn into every account, by Level ---------------- */
   function openSplit() {
     var c = cfg(), src = fundBy('source');
-    if (!c.saved || !src || !src.wallets.length) { toast('Chưa có tài khoản cho Nguồn'); openFund(src); return; }
+    if (!c.saved || !src || !src.wallets.length) { toast('Link an account to ' + (src ? src.name : 'Nguồn') + ' first'); openFund(src); return; }
     var rows = '';
-    rows += splitRow('sv', 'Tiết kiệm', 0, '<small class="money">' + fmt((expenseData.savings || {}).balance || 0) + '</small>');
-    rows += splitRow('lv', 'Quỹ chung', 0, '');
+    rows += splitRow('sv', 'Savings', 0, '<small class="money">' + fmt((expenseData.savings || {}).balance || 0) + '</small>');
+    rows += splitRow('lv', 'Couple fund', 0, '');
     var pairs = [];
     ordered().forEach(function (f) { f.wallets.forEach(function (w) { pairs.push({ f: f, w: w }); }); });
     (expenseData.wallets || []).forEach(function (w) { if (!fundsOf(w.id).length) pairs.push({ f: null, w: w.id }); });
@@ -469,9 +502,9 @@
         '<input type="text" class="expense-amount-field funds-split-amt" data-pamt="' + i + '" inputmode="numeric" placeholder="0">' +
         '<div class="funds-split-extra"><small class="money">' + esc(p.f && LEVEL[p.f.kind] ? p.f.name + ' · ' : '') + fmt(p.f ? share(p.f, p.w) : walletBal(p.w)) + '</small></div></div>';
     });
-    var html = '<div class="expense-field-caption">Từ tài khoản Nguồn</div><select class="expense-modal-select" id="fsx-wallet">' + walletOptions(src, src.wallets[0]) + '</select>' +
+    var html = '<div class="expense-field-caption">From account</div><select class="expense-modal-select" id="fsx-wallet">' + walletOptions(src, src.wallets[0]) + '</select>' +
       '<div class="funds-split">' + rows + '</div>' +
-      '<div class="expense-field-caption">Ngày</div><input type="date" id="fsx-date" value="' + defDate() + '">' +
+      '<div class="expense-field-caption">Date</div><input type="date" id="fsx-date" value="' + defDate() + '">' +
       '<div class="funds-split-left money" id="fsx-left"></div>';
     var body = modal('+ Spend', html, function () {
       var on = function (k) { var cb = $('fsc-' + k); return cb && cb.checked ? amt('fsa-' + k) : 0; };
@@ -482,8 +515,8 @@
         var p = pairs[Number(cb.dataset.pair)];
         moves.push({ to: Number(p.w), fund: p.f ? p.f.id : '', amount: a });
       });
-      if (!moves.length && !on('sv') && !on('lv')) { toast('Nhập số tiền'); return; }
-      run('splitMoneySource', [{ walletId: Number($('fsx-wallet').value), date: $('fsx-date').value, savings: on('sv'), love: on('lv'), moves: moves, period: expensePeriod }], function () { toast('Đã chia ✿'); });
+      if (!moves.length && !on('sv') && !on('lv')) { toast('Enter an amount'); return; }
+      run('splitMoneySource', [{ walletId: Number($('fsx-wallet').value), date: $('fsx-date').value, savings: on('sv'), love: on('lv'), moves: moves, period: expensePeriod }], function () { toast('Split ✿'); });
     }, 'Save');
     var recalc = function () {
       var w = Number($('fsx-wallet').value), left = walletBal(w);
@@ -493,7 +526,7 @@
         if (cb.checked) left -= expenseAmountInputValue(a);
       });
       var el = $('fsx-left');
-      el.textContent = 'Còn lại ở ' + walletName(w) + ': ' + fmt(left);
+      el.textContent = 'Left in ' + walletName(w) + ': ' + fmt(left);
       el.classList.toggle('neg', left < 0);
     };
     body.querySelectorAll('input, select').forEach(function (i) { i.addEventListener('input', recalc); i.addEventListener('change', recalc); });
@@ -504,24 +537,24 @@
   function openSpend(fundId) {
     var c = cfg();
     var usable = c.funds.filter(function (f) { return f.wallets.length; });
-    if (!c.saved || !usable.length) { toast('Chưa có tài khoản cho quỹ'); openSetup(); return; }
+    if (!c.saved || !usable.length) { toast('Link accounts to your funds first'); openSetup(); return; }
     var pick = (fundId && fundById(fundId)) || fundBy('personal');
     if (!pick || !pick.wallets.length) pick = usable[0];
     var cats = (expenseData.categories || []).map(function (ct) { return '<option value="' + ct.id + '">' + esc(ct.name) + '</option>'; }).join('');
-    var html = '<div class="expense-field-caption">Chi từ quỹ</div><select class="expense-modal-select" id="fsp-fund">' +
+    var html = '<div class="expense-field-caption">From fund</div><select class="expense-modal-select" id="fsp-fund">' +
         usable.map(function (f) { return '<option value="' + esc(f.id) + '"' + (f.id === pick.id ? ' selected' : '') + '>' + esc(LEVEL[f.kind] ? title(f) + ' · ' + f.name : f.name) + '</option>'; }).join('') + '</select>' +
-      '<div class="expense-field-caption">Tài khoản</div><select class="expense-modal-select" id="fsp-wallet"></select>' +
-      '<div class="expense-field-caption">Số tiền</div>' + amountField('fsp-amount', 0) +
-      '<div id="fsp-cat-wrap"><div class="expense-field-caption">Danh mục</div><select class="expense-modal-select" id="fsp-cat"><option value="">Chi cho cá nhân (chung)</option>' + cats + '</select></div>' +
-      '<div class="expense-field-caption">Nội dung</div><input type="text" id="fsp-note" class="funds-text" maxlength="200" placeholder="">' +
-      '<div class="expense-field-caption">Ngày</div><input type="date" id="fsp-date" value="' + defDate() + '">';
+      '<div class="expense-field-caption">Account</div><select class="expense-modal-select" id="fsp-wallet"></select>' +
+      '<div class="expense-field-caption">Amount</div>' + amountField('fsp-amount', 0) +
+      '<div id="fsp-cat-wrap"><div class="expense-field-caption">Category</div><select class="expense-modal-select" id="fsp-cat"><option value="">General</option>' + cats + '</select></div>' +
+      '<div class="expense-field-caption">Note</div><input type="text" id="fsp-note" class="funds-text" maxlength="200" placeholder="">' +
+      '<div class="expense-field-caption">Date</div><input type="date" id="fsp-date" value="' + defDate() + '">';
     var body = modal('+ Spend', html, function () {
       var a = amt('fsp-amount');
-      if (!a) { toast('Nhập số tiền'); return; }
+      if (!a) { toast('Enter an amount'); return; }
       var f = fundById($('fsp-fund').value);
       var p = { fundId: f.id, walletId: Number($('fsp-wallet').value), amount: a, note: $('fsp-note').value.trim(), date: $('fsp-date').value,
         categoryId: f.kind === 'personal' ? Number($('fsp-cat').value) || null : null, period: expensePeriod };
-      run('addMoneyFundSpend', [p], function () { toast('Đã ghi ✿'); });
+      run('addMoneyFundSpend', [p], function () { toast('Saved ✿'); });
     }, 'Add');
     var sync = function () {
       var f = fundById($('fsp-fund').value);
@@ -538,7 +571,7 @@
     var c = cfg();
     var others = c.funds.filter(function (f) { return f.kind === 'other' && f.wallets.length; });
     if (!c.saved || !others.length) {
-      modal('Close month', '<div class="funds-muted">Chưa có Quỹ khác để nhận tiền thừa.</div>',
+      modal('Close month', '<div class="funds-muted">No other fund yet to take the leftovers.</div>',
         function () { closeModal(); openFund(null); }, 'Add fund');
       return;
     }
@@ -548,7 +581,7 @@
         var b = share(f, w), key = f.id + ':' + w;
         rows += '<div class="funds-split-row"><label class="funds-split-label"><input type="checkbox" data-from="' + key + '"' + (b > 0 ? ' checked' : '') + '> ' + esc(title(f)) + ' · ' + esc(walletName(w)) + '</label>' +
           '<input type="text" class="expense-amount-field funds-split-amt" data-amt="' + key + '" inputmode="numeric" placeholder="0" value="' + (b > 0 ? formatThousands(Math.round(b)) : '') + '">' +
-          '<div class="funds-split-extra"><small class="money">số dư ' + fmt(b) + '</small></div></div>';
+          '<div class="funds-split-extra"><small class="money">balance ' + fmt(b) + '</small></div></div>';
       });
     });
     var dest = others.map(function (f) {
@@ -556,8 +589,8 @@
     }).join('');
     var last = isNow() ? expenseTodayStr() : expensePeriod + '-' + String(expenseLastDay(expensePeriod)).padStart(2, '0');
     var html = '<div class="funds-split">' + rows + '</div>' +
-      '<div class="expense-field-caption">Chuyển sang</div><select class="expense-modal-select" id="fcl-to">' + dest + '</select>' +
-      '<div class="expense-field-caption">Ngày</div><input type="date" id="fcl-date" value="' + last + '">' +
+      '<div class="expense-field-caption">Move to</div><select class="expense-modal-select" id="fcl-to">' + dest + '</select>' +
+      '<div class="expense-field-caption">Date</div><input type="date" id="fcl-date" value="' + last + '">' +
       '<div class="funds-split-left money" id="fcl-total"></div>';
     var body = modal('Close month ' + expensePeriod.slice(5, 7) + '/' + expensePeriod.slice(0, 4), html, function () {
       var moves = [];
@@ -567,20 +600,36 @@
         var k = cb.dataset.from.split(':');
         if (a > 0) moves.push({ fund: k[0], from: Number(k[1]), amount: a });
       });
-      run('closeMoneyMonth', [{ period: expensePeriod, to: Number($('fcl-to').value), date: $('fcl-date').value, moves: moves }], function () { toast('Đã chốt tháng ✿'); });
+      run('closeMoneyMonth', [{ period: expensePeriod, to: Number($('fcl-to').value), date: $('fcl-date').value, moves: moves }], function () { toast('Month closed ✿'); });
     }, 'Confirm');
     var recalc = function () {
       var t = 0;
       body.querySelectorAll('input[data-from]').forEach(function (cb) {
         if (cb.checked) t += expenseAmountInputValue(body.querySelector('input[data-amt="' + cb.dataset.from + '"]'));
       });
-      $('fcl-total').textContent = 'Tổng chuyển: ' + fmt(t);
+      $('fcl-total').textContent = 'Total moved: ' + fmt(t);
     };
     body.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', recalc); i.addEventListener('change', recalc); });
     recalc();
   }
 
   /* ---------------- hooks for app.js / home.js ---------------- */
+  // while Money loads: the same layout as Overview (pig card, the level cards), with blank amounts
+  function skeleton() {
+    var root = $('funds-root');
+    if (!root || root.children.length) return;
+    var blank = '<span class="funds-skel"></span>';
+    var html = '<div class="expense-card funds-source is-skel"><div class="funds-pig-wrap">' + piggy(0.4) + '</div>' +
+      '<div class="funds-source-info"><div class="funds-source-label">' + blank + '</div><div class="funds-source-bal">' + blank + '</div>' +
+      '<div class="funds-actions"><button class="pill-btn" disabled>+ Income</button><button class="pill-btn secondary" disabled>+ Spend</button>' +
+      '<button class="pill-btn secondary" disabled>Close month</button><button class="funds-gear" disabled aria-label="Settings">⚙︎</button></div></div></div>';
+    html += '<div class="funds-grid">' + ['pink', 'mint', 'red', 'mint'].map(function (t) {
+      return '<div class="funds-card is-skel" style="--fund-tint:var(--tint-' + t + ')"><div class="funds-card-head"><span class="funds-card-icon">✿</span><span class="funds-card-name">' + blank + '</span></div>' +
+        '<div class="funds-card-bal">' + blank + '</div></div>';
+    }).join('') + '</div>';
+    root.innerHTML = html;
+  }
+  window.fundsSkeleton = skeleton;
   window.fundsRender = render;
   window.fundsActive = function () { var c = cfg(); return !!(c.saved && c.funds.some(function (f) { return f.wallets.length; })); };
   window.fundsOpenSpend = openSpend;

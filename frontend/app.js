@@ -2046,6 +2046,8 @@ function expenseShiftPeriod(period, delta) {
 function openExpense() {
   showView('expense-view');
   expenseActiveTab = 'overview';   // Overview starts with the funds (funds.js)
+  expenseRenderShell();            // show Overview's layout straight away, not the last tab
+  if (!expenseData && typeof fundsSkeleton === 'function') fundsSkeleton();
   // Always open on the real current month: a new month = fresh numbers
   // (income/expenses at 0), while savings carry over. Past months stay
   // reachable with the ‹ › arrows.

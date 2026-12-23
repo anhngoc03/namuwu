@@ -1103,7 +1103,8 @@ function fundsClean_(v) {
     out.funds.push({
       id: String(f.id || ('q' + Date.now().toString(36) + i)).replace(/[^\w-]/g, '').slice(0, 30) || ('q' + i),
       kind: f.kind, name: String(f.name || '').trim().slice(0, 40) || 'Quỹ',
-      wallets: wallets, monthly: num(f.monthly), target: num(f.target), note: String(f.note || '').slice(0, 120)
+      wallets: wallets, monthly: num(f.monthly), target: num(f.target), note: String(f.note || '').slice(0, 120),
+      color: /^(pink|mint|lilac|warn|peach|red)$/.test(String(f.color || '')) ? String(f.color) : ''
     });
   });
   d.funds.forEach(function (f) { if (!out.funds.some(function (x) { return x.kind === f.kind; })) out.funds.push(f); });

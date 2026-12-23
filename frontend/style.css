@@ -2852,3 +2852,17 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 .fp-3d .fp-canvas{ cursor:grab; }
 .fp-3d .fp-canvas:active{ cursor:grabbing; }
 .hist-transfer .expense-history-row-amt, .hist-savings .expense-history-row-amt{ color:var(--exp-muted); }
+
+/* funds: Settings rows with name + frame colour, loading skeleton */
+.funds-setup-edit{ flex-direction:column; align-items:stretch; gap:8px; }
+.funds-setup-top{ display:flex; align-items:center; justify-content:space-between; }
+.funds-setup-edit small{ color:var(--ink-soft, #8a8a99); font-size:12px; }
+.funds-swatches{ display:flex; gap:8px; flex-wrap:wrap; }
+.funds-swatch{ width:26px; height:26px; border-radius:50%; border:2px solid transparent; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); cursor:pointer; padding:0; }
+.funds-swatch.on{ border-color:var(--ink); }
+.funds-skel{ display:inline-block; width:90px; max-width:70%; height:1em; border-radius:8px; background:var(--tint-lilac); opacity:.7; animation:fundsSkel 1.2s ease-in-out infinite alternate; vertical-align:middle; }
+.funds-source-bal .funds-skel{ width:160px; height:28px; }
+.funds-card-bal .funds-skel{ width:120px; height:22px; }
+@keyframes fundsSkel{ from{ opacity:.35; } to{ opacity:.8; } }
+@media (prefers-reduced-motion: reduce){ .funds-skel{ animation:none; } }
+.is-skel .pill-btn[disabled], .is-skel .funds-gear[disabled]{ opacity:.55; cursor:default; }
