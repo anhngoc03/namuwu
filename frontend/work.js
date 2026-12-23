@@ -1,29 +1,30 @@
 /* ------------------------------------------------------------------
- * work.js — Personal › Work: tasks with groups, priority, status, due date,
- * checklist, fee, repeat and a start/stop timer; List / Board / Stats / Groups
- * tabs sharing one set of filters; a "Do first" pick; and the Work block on Home.
- * Server side: functions/api.js (getWorkData, saveWorkTask, …). Tables: supabase/work.sql.
- * Uses helpers from app.js: google.script.run, showView, showLoading/hideLoading,
- * toast, requirePersonal, personalUnlocked, icdEscape, expenseConfirm,
- * expenseAmountInputValue / expenseSetAmountInputValue, confetti, buzz.
+ * work.js — Personal › Work: a scored to-do list (12/2026).
+ *   Left: work groups (All + each group). Right: the to-do list of the picked group.
+ *   Each to-do has a deadline (→ urgency 1–5, worked out from days left) and an
+ *   impact (1–5, picked by hand). Score = urgency × impact; the list sorts itself
+ *   by score. Ticking a to-do strikes it through and moves it to the bottom;
+ *   ticked to-dos are removed by the server 3 days later. The "?" button shows
+ *   the scoring table. Rows, checkbox, strike-through, confetti and coins are the
+ *   same as the Home to-do list (app.js / style.css .todo-*).
+ *   A group with "Has Posts" also gets a Posts tab (posts.js reads workTab / workJob).
+ * Server side: functions/api.js (getWorkData, saveWorkTodo, setWorkTaskStatus,
+ * deleteWorkTask, clearOldWorkTasks, saveWorkGroup, deleteWorkGroup).
+ * Tables: supabase/work.sql + supabase/work_todo.sql (adds work_tasks.impact).
  * ------------------------------------------------------------------ */
-var workData = { groups: [], tasks: [], today: '', now: '' };
-var workClockSkew_ = 0;              // server time − device time (ms), for live timers
-var workTab = 'list';
-var workEditingId = null;
-var workDraftSubs_ = [];
-var workDraftPriority_ = 'medium';
-var workEditingGroupId = null;
-var workTicker_ = null;
-// Selected job (a work group): '' = all. Everything below the job chips — Do first,
-// List, Board, Stats, Posts — shows only that job. Remembered on this device.
-var workJob = '';
+var workData = { groups: [], tasks: [], ready: true, today: '', now: '' };
+var workTab = 'list';                 // 'list' | 'posts'  (posts.js checks this)
+var workJob = '';                     // picked group id ('' = all)  (posts.js reads this)
 try { workJob = localStorage.getItem('henlo_work_job') || ''; } catch (e) {}
+var workEditingGroupId = null;
 
-var WORK_STATUS_LABEL = { todo: 'To do', doing: 'Doing', paused: 'Paused', done: 'Done' };
-var WORK_STATUS_ORDER = ['todo', 'doing', 'paused', 'done'];
-var WORK_PRIO_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
-var WORK_PRIO_RANK = { high: 3, medium: 2, low: 1 };
+var wtEditing = null;                 // null | 'new' | task id being edited
+var wtDraftImpact = 3;
+var wtSaving_ = false;
+var wtPending_ = 0;                   // tick requests still waiting for the server
+var wtMoveTimer_ = null;
+var WT_DONE_KEEP_MS = 3 * 24 * 3600 * 1000;
+var WT_IMPACT_NAMES = { 1: 'Rất nhỏ', 2: 'Nhỏ', 3: 'Vừa', 4: 'Lớn', 5: 'Rất lớn' };
 
 /* ---------- loading ---------- */
 function openWork() {
@@ -33,620 +34,457 @@ function openWork() {
 function workLoad() {
   showLoading();
   google.script.run
-    .withSuccessHandler(function (d) { hideLoading(); workApply(d); })
+    .withSuccessHandler(function (d) { hideLoading(); workApply(d, true); })
     .withFailureHandler(workFail_)
     .getWorkData();
 }
 function workFail_(err) {
   hideLoading();
+  wtSaving_ = false;
   var msg = (err && err.message) || String(err);
-  if (/work_tasks|work_groups|does not exist|42P01/.test(msg)) toast('Work isn\'t set up yet — run supabase/work.sql in Supabase');
+  if (/impact/.test(msg)) toast('Chạy supabase/work_todo.sql trong Supabase trước đã ✿');
+  else if (/work_tasks|work_groups|does not exist|42P01/.test(msg)) toast('Work isn\'t set up yet — run supabase/work.sql in Supabase');
   else toast('Error: ' + msg);
 }
 function workRun_(fn) {     // google.script.run with the standard handlers
   showLoading();
   return google.script.run
-    .withSuccessHandler(function (d) { hideLoading(); workApply(d); })
+    .withSuccessHandler(function (d) { hideLoading(); wtSaving_ = false; workApply(d, false); })
     .withFailureHandler(workFail_)[fn];
 }
-function workApply(d) {
+function workApply(d, fresh) {
   workData = d || workData;
-  if (workData.now) workClockSkew_ = Date.parse(workData.now) - Date.now();
   if (workJob && !workJobGroup()) workSetJob_('');
-  workRenderJobs_();
-  workRenderAll();
-  if (document.getElementById('work-groups-modal').classList.contains('active')) workRenderGroups();
+  wtRenderSide_();
+  wtRenderHead_();
+  if (workTab === 'posts') { if (typeof postsShow === 'function') postsShow(); }
+  else wtRender(fresh ? 'fresh' : 'flip');
 }
 function workJobGroup() { return workData.groups.find(function (g) { return String(g.id) === String(workJob); }) || null; }
 function workSetJob_(id) {
   workJob = id ? String(id) : '';
   try { localStorage.setItem('henlo_work_job', workJob); } catch (e) {}
 }
-function workJobTasks() {
-  return workJob ? workData.tasks.filter(function (t) { return String(t.groupId) === workJob; }) : workData.tasks;
+
+/* ---------- scoring ---------- */
+function wtToday_() { return workData.today || expenseTodayStr(); }
+function wtDaysLeft_(due) {     // whole days from today to the deadline (negative = late)
+  if (!due) return null;
+  return Math.round((Date.parse(due + 'T00:00:00Z') - Date.parse(wtToday_() + 'T00:00:00Z')) / 86400000);
 }
-// chips: All · each job · ⚙ (manage jobs)
-function workRenderJobs_() {
-  var box = document.getElementById('work-jobs');
-  box.innerHTML = '';
-  var chip = function (label, id) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'work-job' + (String(id) === workJob ? ' active' : '');
-    b.textContent = label;
-    b.onclick = function () { workSetJob_(id); workRenderJobs_(); workRenderAll(); };
-    box.appendChild(b);
-  };
-  chip('All', '');
-  workData.groups.forEach(function (g) { chip(g.name, g.id); });
-  var gear = document.createElement('button');
-  gear.type = 'button';
-  gear.className = 'work-job work-job-gear';
-  gear.title = 'Jobs';
-  gear.textContent = '⚙';
-  gear.onclick = function () { workRenderGroups(); document.getElementById('work-groups-modal').classList.add('active'); };
-  box.appendChild(gear);
-  var g = workJobGroup();
-  var hasPosts = !!(g && g.hasPosts);
-  document.getElementById('work-tab-posts').style.display = hasPosts ? '' : 'none';
-  if (!hasPosts && workTab === 'posts') workSetTab('list');
+function wtUrgency(t) {
+  var d = wtDaysLeft_(t.due);
+  if (d === null) return 1;
+  if (d <= 0) return 5;
+  if (d <= 2) return 4;
+  if (d <= 7) return 3;
+  if (d <= 14) return 2;
+  return 1;
+}
+function wtScore(t) { return wtUrgency(t) * (t.impact || 1); }
+function wtBand_(s) { return s >= 15 ? 'b-now' : s >= 8 ? 'b-plan' : s >= 4 ? 'b-fit' : 'b-later'; }
+function wtIsDone_(t) { return t.status === 'done'; }
+function wtFind_(id) { return workData.tasks.find(function (x) { return String(x.id) === String(id); }) || null; }
+
+// To-dos of the picked group, open ones by score, ticked ones at the bottom
+// (the one ticked last is the lowest). Old-Work rows (no impact) aren't shown.
+function wtTasks_() {
+  var now = Date.now();
+  var list = workData.tasks.filter(function (t) {
+    if (t.impact === null || t.impact === undefined) return false;
+    if (workJob && String(t.groupId) !== workJob) return false;
+    if (wtIsDone_(t) && t.doneAt && now - Date.parse(t.doneAt) > WT_DONE_KEEP_MS) return false;
+    return true;
+  });
+  var open = list.filter(function (t) { return !wtIsDone_(t); }).sort(function (a, b) {
+    var sa = wtScore(a), sb = wtScore(b);
+    if (sa !== sb) return sb - sa;
+    var da = a.due || '9999-99-99', db = b.due || '9999-99-99';
+    if (da !== db) return da < db ? -1 : 1;
+    if (a.impact !== b.impact) return b.impact - a.impact;
+    return a.id - b.id;
+  });
+  var done = list.filter(wtIsDone_).sort(function (a, b) {
+    return String(a.doneAt || '').localeCompare(String(b.doneAt || '')) || a.id - b.id;
+  });
+  return { open: open, done: done };
+}
+function wtOldCount_() {
+  return workData.tasks.filter(function (t) { return t.impact === null || t.impact === undefined; }).length;
 }
 
 /* ---------- small helpers ---------- */
-function workToday_() { return workData.today || expenseTodayStr(); }
-function workGroupName(id) {
+function wtFmtDue_(d) {
+  if (!d) return '';
+  var p = d.split('-');
+  return p[2] + '/' + p[1] + (p[0] !== wtToday_().slice(0, 4) ? '/' + p[0].slice(2) : '');
+}
+function wtDueText_(t) {
+  var d = wtDaysLeft_(t.due);
+  if (d === null) return 'không hạn';
+  if (d < 0) return 'quá hạn ' + (-d) + ' ngày';
+  if (d === 0) return 'hạn hôm nay';
+  return 'còn ' + d + ' ngày';
+}
+function wtGroupName_(id) {
   var g = workData.groups.find(function (x) { return x.id === id; });
   return g ? g.name : '';
 }
-// Nearest deadline of a task: its own, or an unticked checklist item's if that's sooner.
-function workEffDue_(t) {
-  var d = t.due || '';
-  (t.subtasks || []).forEach(function (x) { if (!x.done && x.due && (!d || x.due < d)) d = x.due; });
-  return d;
-}
-function workIsOverdue(t) { var d = workEffDue_(t); return t.status !== 'done' && !!d && d < workToday_(); }
-function workElapsed(t) {     // seconds, including a running timer
-  var s = t.timeSpent || 0;
-  if (t.timerStartedAt) s += Math.max(0, (Date.now() + workClockSkew_ - Date.parse(t.timerStartedAt)) / 1000);
-  return Math.floor(s);
-}
-function workFmtTime(sec) {
-  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
-  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') : m + ':' + String(s).padStart(2, '0');
-}
-function workFmtDue(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
-function workDateOf_(t) { return t.due || String(t.createdAt || '').slice(0, 10); }
 
-// "Do first": overdue → nearest due → higher priority; Doing nudged up a little.
-// Paused and Done are left out.
-function workDoFirst(tasks, n) {
-  var today = workToday_();
-  return tasks.filter(function (t) { return t.status === 'todo' || t.status === 'doing'; })
-    .slice().sort(function (a, b) {
-      var ad = workEffDue_(a) || '9999-99-99', bd = workEffDue_(b) || '9999-99-99';
-      var ao = ad < today ? 0 : 1, bo = bd < today ? 0 : 1;
-      if (ao !== bo) return ao - bo;
-      if (ad !== bd) return ad < bd ? -1 : 1;
-      var ap = WORK_PRIO_RANK[a.priority] + (a.status === 'doing' ? 0.5 : 0);
-      var bp = WORK_PRIO_RANK[b.priority] + (b.status === 'doing' ? 0.5 : 0);
-      return bp - ap;
-    }).slice(0, n || 3);
-}
-
-/* ---------- filters ---------- */
-function workFilters_() {
-  return {
-    q: document.getElementById('work-f-search').value.trim().toLowerCase(),
-    status: document.getElementById('work-f-status').value,
-    priority: document.getElementById('work-f-priority').value,
-    period: document.getElementById('work-f-period').value,
-    from: document.getElementById('work-f-from').value,
-    to: document.getElementById('work-f-to').value
+/* ---------- left: groups ---------- */
+function wtRenderSide_() {
+  var box = document.getElementById('wt-groups');
+  box.innerHTML = '';
+  var openCount = function (gid) {
+    return workData.tasks.filter(function (t) {
+      return t.impact && !wtIsDone_(t) && (gid === '' || String(t.groupId) === String(gid));
+    }).length;
   };
-}
-function workPeriodRange_(f) {
-  var t = new Date(workToday_() + 'T00:00:00');
-  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  if (f.period === 'week') {
-    var mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
-    var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-    return [iso(mon), iso(sun)];
-  }
-  if (f.period === 'month') {
-    return [iso(new Date(t.getFullYear(), t.getMonth(), 1)), iso(new Date(t.getFullYear(), t.getMonth() + 1, 0))];
-  }
-  if (f.period === 'custom') return [f.from || '0000-00-00', f.to || '9999-99-99'];
-  return null;
-}
-function workFiltered(ignoreStatus) {
-  var f = workFilters_(), range = workPeriodRange_(f);
-  return workJobTasks().filter(function (t) {
-    if (f.q && t.title.toLowerCase().indexOf(f.q) === -1 && (t.note || '').toLowerCase().indexOf(f.q) === -1) return false;
-    if (!ignoreStatus && f.status) {
-      if (f.status === 'open' ? t.status === 'done' : t.status !== f.status) return false;
-    }
-    if (f.priority && t.priority !== f.priority) return false;
-    if (range) { var d = workDateOf_(t); if (d < range[0] || d > range[1]) return false; }
-    return true;
-  });
+  var row = function (label, id, g) {
+    var b = document.createElement('div');
+    b.className = 'wt-group' + (String(id) === workJob ? ' active' : '');
+    b.innerHTML = '<span class="wt-group-name">' + icdEscape(label) + '</span>' +
+      (g && g.hasPosts ? '<span class="wt-group-tag">Posts</span>' : '') +
+      '<span class="wt-group-n">' + openCount(id) + '</span>' +
+      (g ? '<button type="button" class="wt-group-edit" title="Sửa nhóm">✎</button>' : '');
+    b.onclick = function (e) {
+      if (e.target.closest('.wt-group-edit')) { workOpenGroup(g); return; }
+      if (String(id) === workJob) return;
+      wtEditing = null;
+      workSetJob_(id);
+      wtRenderSide_();
+      wtRenderHead_();
+      if (workTab === 'posts') { if (typeof postsShow === 'function') postsShow(); }
+      else wtRender('fresh');
+    };
+    box.appendChild(b);
+  };
+  row('Tất cả', '', null);
+  workData.groups.forEach(function (g) { row(g.name, g.id, g); });
 }
 
-/* ---------- render ---------- */
-function workRenderAll() {
-  var onPosts = workTab === 'posts';
-  document.getElementById('work-first').style.display = onPosts ? 'none' : '';
-  if (!onPosts) workRenderFirst();
-  document.getElementById('work-filters').style.display = onPosts ? 'none' : '';
-  if (workTab === 'list') workRenderList();
-  else if (workTab === 'board') workRenderBoard();
-  else if (workTab === 'stats') workRenderStats();
-  else if (onPosts && typeof postsShow === 'function') postsShow();
-  workEnsureTicker_();
+/* ---------- right: header, tabs, setup notes ---------- */
+function wtRenderHead_() {
+  var g = workJobGroup();
+  document.getElementById('wt-title').textContent = g ? g.name.toUpperCase() : 'TO DO LIST';
+  var hasPosts = !!(g && g.hasPosts);
+  document.getElementById('wt-tabs').style.display = hasPosts ? '' : 'none';
+  if (!hasPosts && workTab === 'posts') workSetTab('list');
+  document.getElementById('wt-add-btn').style.display = workTab === 'posts' ? 'none' : '';
+
+  var setup = document.getElementById('wt-setup');
+  if (!workData.ready) {
+    setup.style.display = '';
+    setup.innerHTML = '<b>Còn 1 bước để bật to-do list mới ✿</b>' +
+      '<p>Mở Supabase → SQL Editor, dán dòng dưới, bấm Run rồi tải lại trang này.</p>' +
+      '<code id="wt-setup-sql">alter table public.work_tasks add column if not exists impact smallint check (impact is null or impact between 1 and 5);</code>' +
+      '<button type="button" class="pill-btn secondary" id="wt-setup-copy">Copy</button>';
+    document.getElementById('wt-setup-copy').onclick = function () {
+      var txt = document.getElementById('wt-setup-sql').textContent;
+      try { navigator.clipboard.writeText(txt).then(function () { toast('Copied'); }); } catch (e) { toast('Copy tay giúp mình nhé'); }
+    };
+  } else setup.style.display = 'none';
+
+  var old = document.getElementById('wt-old');
+  var n = workData.ready ? wtOldCount_() : 0;
+  if (n) {
+    old.style.display = '';
+    old.innerHTML = '<span>Còn <b>' + n + '</b> việc từ bản Work cũ đang ẩn.</span>' +
+      '<button type="button" class="pill-btn secondary" id="wt-old-clear">Xoá hết</button>';
+    document.getElementById('wt-old-clear').onclick = function () {
+      expenseConfirm('Xoá hẳn ' + n + ' việc cũ? Xoá rồi không lấy lại được.', function () { workRun_('clearOldWorkTasks')(); });
+    };
+  } else old.style.display = 'none';
 }
 function workSetTab(tab) {
   workTab = tab;
-  document.querySelectorAll('.work-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.wtab === tab); });
-  document.querySelectorAll('.work-panel').forEach(function (p) {
+  document.querySelectorAll('.wt-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.wtab === tab); });
+  document.querySelectorAll('#work-view .work-panel').forEach(function (p) {
     p.style.display = p.dataset.wpanel === tab ? '' : 'none';
     if (p.dataset.wpanel === tab) animIn(p);
   });
-  // Board shows every status as a column → its status filter would only hide columns.
-  document.getElementById('work-f-status').style.display = tab === 'board' ? 'none' : '';
-  workRenderAll();
+  document.getElementById('wt-add-btn').style.display = tab === 'posts' ? 'none' : '';
+  if (tab === 'posts') { if (typeof postsShow === 'function') postsShow(); }
+  else { wtEditing = null; wtRender('fresh'); }
 }
 
-function workRenderFirst() {
-  var box = document.getElementById('work-first');
-  var list = document.getElementById('work-first-list');
-  var picks = workDoFirst(workJobTasks(), 3);
-  box.style.display = picks.length ? '' : 'none';
-  list.innerHTML = '';
-  picks.forEach(function (t, i) {
-    var row = document.createElement('div');
-    row.className = 'work-first-row prio-' + t.priority;
-    row.innerHTML = '<span class="work-first-n">' + (i + 1) + '</span>' +
-      '<span class="work-first-name">' + icdEscape(t.title) + '</span>' +
-      (workEffDue_(t) ? '<span class="work-due' + (workIsOverdue(t) ? ' over' : '') + '">' + workFmtDue(workEffDue_(t)) + '</span>' : '');
-    row.onclick = function () { workOpenTask(t); };
-    list.appendChild(row);
-  });
+/* ---------- right: the list ----------
+ * 'fresh' rebuilds every row (each one plays the Home list's entrance animation);
+ * 'flip' keeps the rows already on screen, updates what changed, adds/removes rows
+ * and slides the moved ones to their new place. */
+function wtRowSig_(t, editing) {
+  return editing ? 'edit' : [t.title, t.due, t.impact, t.groupId, t.status, wtUrgency(t), workJob ? 1 : 0].join('|');
 }
-
-function workTaskRow_(t, compact) {
-  var row = document.createElement('div');
-  row.className = 'work-task prio-' + t.priority + (t.status === 'done' ? ' done' : '') + (compact ? ' compact' : '');
-  row.dataset.id = t.id;
-  var subsDone = t.subtasks.filter(function (x) { return x.done; }).length;
+function wtBuildRow_(t, editing) {
+  var el = document.createElement('div');
+  // once its entrance has played, a row never replays it when it is moved
+  el.addEventListener('animationend', function () { el.classList.add('wt-settled'); });
+  wtFillRow_(el, t, editing);
+  return el;
+}
+function wtFillRow_(el, t, editing) {
+  var isDone = t && wtIsDone_(t);
+  el.className = 'todo-item wt-item' + (isDone ? ' checked' : '') + (editing ? ' editing' : '') +
+    (el.classList.contains('wt-settled') ? ' wt-settled' : '');
+  el.dataset.key = t ? String(t.id) : 'new';
+  el.dataset.sig = t ? wtRowSig_(t, editing) : 'edit';
+  if (editing) { wtFillEditRow_(el, t); return; }
+  var s = wtScore(t), u = wtUrgency(t), dl = wtDaysLeft_(t.due);
   var meta = [];
-  if (t.groupId) meta.push('<span class="work-chip">' + icdEscape(workGroupName(t.groupId)) + '</span>');
-  var today = workToday_();
-  if (t.due) meta.push('<span class="work-due' + (t.status !== 'done' && t.due < today ? ' over' : '') + '">' + workFmtDue(t.due) + (t.repeat ? ' ↻' : '') + '</span>');
-  if (t.subtasks.length) {
-    // the next unticked item's deadline rides along with the checklist count
-    var nextSub = t.status === 'done' ? null : t.subtasks.filter(function (x) { return !x.done && x.due; })
-      .sort(function (a, b) { return a.due < b.due ? -1 : 1; })[0];
-    meta.push('<span class="work-meta' + (nextSub && nextSub.due < today ? ' over' : '') + '">☑ ' + subsDone + '/' + t.subtasks.length +
-      (nextSub ? ' · ' + workFmtDue(nextSub.due) : '') + '</span>');
+  if (!workJob && t.groupId && wtGroupName_(t.groupId)) meta.push('<span class="wt-chip">' + icdEscape(wtGroupName_(t.groupId)) + '</span>');
+  if (!isDone) meta.push('<span class="wt-when' + (dl !== null && dl < 0 ? ' over' : '') + '">' + wtDueText_(t) + '</span>');
+  el.innerHTML =
+    '<div class="todo-check' + (isDone ? ' checked' : '') + '" title="Đánh dấu hoàn thành"></div>' +
+    '<div class="wt-body"><span class="todo-content-text">' + icdEscape(t.title) + '</span>' +
+      (meta.length ? '<div class="wt-meta">' + meta.join('') + '</div>' : '') + '</div>' +
+    (t.due ? '<span class="todo-deadline' + (!isDone && dl < 0 ? ' wt-over' : '') + '">' + wtFmtDue_(t.due) + '</span>' : '') +
+    '<span class="wt-score ' + wtBand_(s) + '" title="Gấp ' + u + ' × Tác động ' + t.impact + '">' + s + '</span>' +
+    '<button class="todo-edit-btn acc-edit-icon-btn" title="Edit">✎</button>';
+  var id = t.id;
+  el.querySelector('.todo-check').onclick = function () { wtToggle(id, el); };
+  el.querySelector('.todo-edit-btn').onclick = function () { wtOpenEdit(id); };
+}
+function wtFillEditRow_(el, t) {
+  wtDraftImpact = t ? t.impact : (wtDraftImpact || 3);
+  var gOpts = '';
+  if (workData.groups.length) {
+    var cur = t ? String(t.groupId || '') : workJob;
+    gOpts = '<select class="wt-group-input" title="Nhóm"><option value="">Không nhóm</option>' +
+      workData.groups.map(function (g) {
+        return '<option value="' + g.id + '"' + (String(g.id) === cur ? ' selected' : '') + '>' + icdEscape(g.name) + '</option>';
+      }).join('') + '</select>';
   }
-  if (t.fee) meta.push('<span class="work-meta money">' + formatThousands(Math.round(t.fee)) + 'đ</span>');
-  var running = !!t.timerStartedAt;
-  row.innerHTML =
-    '<button type="button" class="work-status st-' + t.status + '" title="Change status">' + WORK_STATUS_LABEL[t.status] + '</button>' +
-    '<div class="work-task-main"><div class="work-task-title">' + icdEscape(t.title) + '</div>' +
-      (meta.length ? '<div class="work-task-meta">' + meta.join('') + '</div>' : '') + '</div>' +
-    (t.status === 'done' ? (t.timeSpent ? '<span class="work-time">' + workFmtTime(t.timeSpent) + '</span>' : '')
-      : '<button type="button" class="work-timer' + (running ? ' running' : '') + '" title="' + (running ? 'Stop' : 'Start') + ' timer">' +
-          (running ? '⏸' : '▶') + '<span' + (running ? ' data-timer="' + t.id + '"' : '') + '>' + (running || t.timeSpent ? workFmtTime(workElapsed(t)) : '') + '</span></button>');
-  // status: To do → Doing → Done → To do (Paused is set from the task itself)
-  row.querySelector('.work-status').onclick = function (e) {
-    e.stopPropagation();
-    var next = t.status === 'todo' ? 'doing' : t.status === 'doing' ? 'done' : t.status === 'paused' ? 'doing' : 'todo';
-    workSetStatus(t, next, e.currentTarget);
-  };
-  var tb = row.querySelector('.work-timer');
-  if (tb) tb.onclick = function (e) {
-    e.stopPropagation();
-    workRun_(running ? 'stopWorkTimer' : 'startWorkTimer')(t.id);
-  };
-  row.onclick = function () { workOpenTask(t); };
-  return row;
-}
-function workCoins_(t) { if (window.NamuCoins && t && t.id) NamuCoins.reward('work:' + t.id); }
-function workSetStatus(t, status, fromEl) {
-  if (status === 'done') {
-    workCoins_(t);
-    var r = fromEl ? fromEl.getBoundingClientRect() : null;
-    confetti(r ? r.left + r.width / 2 : null, r ? r.top + r.height / 2 : null, 34);
-  } else buzz(8);
-  workRun_('setWorkTaskStatus')(t.id, status);
-}
-
-function workRenderList() {
-  var wrap = document.getElementById('work-list');
-  var tasks = workFiltered(false);
-  // open tasks in "do first" order, then done ones (newest first)
-  var open = tasks.filter(function (t) { return t.status !== 'done'; });
-  var ordered = workDoFirst(open, open.length).concat(open.filter(function (t) { return t.status === 'paused'; }));
-  var done = tasks.filter(function (t) { return t.status === 'done'; })
-    .sort(function (a, b) { return String(b.doneAt || '').localeCompare(String(a.doneAt || '')); });
-  wrap.innerHTML = '';
-  if (!tasks.length) { wrap.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>No tasks</div>'; return; }
-  ordered.concat(done).forEach(function (t) { wrap.appendChild(workTaskRow_(t, false)); });
-  staggerIn(wrap.children);
-}
-
-// Board: every checklist item is its own card (with its task's name under it);
-// a task without a checklist is one card as usual.
-function workSubSt_(x) { return x.done ? 'done' : (x.st && x.st !== 'done' ? x.st : 'todo'); }
-function workRenderBoard() {
-  var board = document.getElementById('work-board');
-  var tasks = workFiltered(true);
-  var cards = [];
-  tasks.forEach(function (t) {
-    if (t.subtasks.length) t.subtasks.forEach(function (x, i) { cards.push({ t: t, x: x, i: i, st: workSubSt_(x), due: x.due || t.due || '' }); });
-    else cards.push({ t: t, st: t.status, due: t.due || '' });
-  });
-  board.innerHTML = '';
-  WORK_STATUS_ORDER.forEach(function (st, idx) {
-    var col = document.createElement('div');
-    col.className = 'work-col';
-    col.dataset.status = st;
-    var items = cards.filter(function (c) { return c.st === st; });
-    // nearest deadline first, then the higher priority; done ones newest task first
-    items.sort(st === 'done'
-      ? function (a, b) { return String(b.t.doneAt || '').localeCompare(String(a.t.doneAt || '')); }
-      : function (a, b) {
-          var ad = a.due || '9999', bd = b.due || '9999';
-          if (ad !== bd) return ad < bd ? -1 : 1;
-          return WORK_PRIO_RANK[b.t.priority] - WORK_PRIO_RANK[a.t.priority];
-        });
-    col.innerHTML = '<div class="work-col-head st-' + st + '">' + WORK_STATUS_LABEL[st] + ' <span>' + items.length + '</span></div>';
-    var body = document.createElement('div');
-    body.className = 'work-col-body';
-    items.forEach(function (c) {
-      var card = c.x ? workSubCard_(c) : workTaskRow_(c.t, true);
-      var key = c.x ? 'sub:' + c.t.id + ':' + c.i : 'task:' + c.t.id;
-      card.draggable = true;
-      card.ondragstart = function (e) { e.dataTransfer.setData('text/plain', key); card.classList.add('dragging'); };
-      card.ondragend = function () { card.classList.remove('dragging'); };
-      // phones can't drag: arrows move a card to the previous / next column
-      var nav = document.createElement('div');
-      nav.className = 'work-card-move';
-      if (idx > 0) nav.insertAdjacentHTML('beforeend', '<button type="button" data-to="' + WORK_STATUS_ORDER[idx - 1] + '">‹</button>');
-      if (idx < 3) nav.insertAdjacentHTML('beforeend', '<button type="button" data-to="' + WORK_STATUS_ORDER[idx + 1] + '">›</button>');
-      nav.querySelectorAll('button').forEach(function (b) {
-        b.onclick = function (e) { e.stopPropagation(); workMoveCard_(key, b.dataset.to, b); };
-      });
-      card.appendChild(nav);
-      body.appendChild(card);
-    });
-    staggerIn(body.children);
-    col.ondragover = function (e) { e.preventDefault(); col.classList.add('drop'); };
-    col.ondragleave = function () { col.classList.remove('drop'); };
-    col.ondrop = function (e) {
-      e.preventDefault(); col.classList.remove('drop');
-      workMoveCard_(e.dataTransfer.getData('text/plain'), st, col);
-    };
-    col.appendChild(body);
-    board.appendChild(col);
-  });
-}
-function workSubCard_(c) {
-  var card = document.createElement('div');
-  var over = c.st !== 'done' && c.x.due && c.x.due < workToday_();
-  card.className = 'work-task compact work-subcard prio-' + c.t.priority + (c.st === 'done' ? ' done' : '');
-  card.innerHTML = '<div class="work-task-main"><div class="work-task-title">' + icdEscape(c.x.text) + '</div>' +
-    '<div class="work-task-meta"><span class="work-chip">' + icdEscape(c.t.title) + '</span>' +
-    (c.x.due ? '<span class="work-due' + (over ? ' over' : '') + '">' + workFmtDue(c.x.due) + '</span>' : '') + '</div></div>';
-  card.onclick = function () { workOpenTask(c.t); };
-  return card;
-}
-// key = "task:<id>" or "sub:<taskId>:<index>"
-function workMoveCard_(key, status, fromEl) {
-  var p = String(key || '').split(':');
-  var t = workData.tasks.find(function (x) { return String(x.id) === p[1]; });
-  if (!t) return;
-  if (p[0] === 'task') { if (t.status !== status) workSetStatus(t, status, fromEl); return; }
-  var i = Number(p[2]), x = t.subtasks[i];
-  if (!x || workSubSt_(x) === status) return;
-  var r = fromEl ? fromEl.getBoundingClientRect() : null;
-  var finishes = status === 'done' && t.subtasks.every(function (y, j) { return j === i || y.done; });
-  if (finishes) { confetti(null, null, 80); workCoins_(t); }    // last item → the whole task is done: fireworks (and +10)
-  else if (status === 'done') confetti(r ? r.left + r.width / 2 : null, r ? r.top + r.height / 2 : null, 34);
-  else buzz(8);
-  workRun_('setWorkSubStatus')(t.id, i, x.text, status);
-}
-
-function workRenderStats() {
-  var box = document.getElementById('work-stats');
-  var tasks = workFiltered(false);
-  var n = tasks.length;
-  var by = { todo: 0, doing: 0, paused: 0, done: 0 };
-  tasks.forEach(function (t) { by[t.status]++; });
-  var overdue = tasks.filter(workIsOverdue).length;
-  var withDue = tasks.filter(function (t) { return t.status === 'done' && t.due; });
-  var onTime = withDue.filter(function (t) { return String(t.doneAt || '').slice(0, 10) <= t.due; }).length;
-  var pct = function (a, b) { return b ? Math.round(a / b * 100) : 0; };
-  var html = '<div class="work-stat-top">' +
-      '<div><b>' + n + '</b><span>tasks</span></div>' +
-      '<div><b>' + pct(by.done, n) + '%</b><span>done</span></div>' +
-      '<div class="' + (overdue ? 'over' : '') + '"><b>' + overdue + '</b><span>overdue</span></div>' +
-      (withDue.length ? '<div><b>' + pct(onTime, withDue.length) + '%</b><span>on time</span></div>' : '') +
+  var picks = [1, 2, 3, 4, 5].map(function (n) {
+    return '<button type="button" data-i="' + n + '" title="' + WT_IMPACT_NAMES[n] + '">' + n + '</button>';
+  }).join('');
+  el.innerHTML =
+    '<div class="todo-edit-row">' +
+      '<input type="text" class="todo-content-input" placeholder="Nhập việc cần làm..." maxlength="200" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">' +
+      '<input type="date" class="todo-deadline-input" title="Hạn chót">' +
+      gOpts +
+      '<div class="wt-impact-row"><span class="wt-impact-cap">Tác động</span>' +
+        '<div class="wt-impact-pick">' + picks + '</div><span class="wt-impact-name"></span></div>' +
+      (t ? '<button class="todo-cancel-btn wt-del-btn" title="Xoá việc này">🗑</button>' : '') +
+      '<button class="todo-cancel-btn wt-x-btn" title="Huỷ">✕</button>' +
+      '<button class="todo-save-btn pill-btn">Save</button>' +
     '</div>';
-  var subs = [];
-  tasks.forEach(function (t) { subs = subs.concat(t.subtasks); });
-  if (subs.length) html += '<div class="work-stat-sub">Checklist: <b>' + subs.filter(function (x) { return x.done; }).length + '/' + subs.length + '</b> items done</div>';
-  WORK_STATUS_ORDER.forEach(function (st) {
-    html += '<div class="work-stat-row"><span class="work-stat-name">' + WORK_STATUS_LABEL[st] + '</span>' +
-      '<div class="work-stat-bar"><div class="work-stat-fill st-' + st + '" style="width:0" data-w="' + pct(by[st], n) + '"></div></div>' +
-      '<span class="work-stat-num">' + by[st] + '</span></div>';
-  });
-  box.innerHTML = html;
-  // bars grow from 0 to their value
-  requestAnimationFrame(function () { requestAnimationFrame(function () {
-    box.querySelectorAll('.work-stat-fill').forEach(function (f) { f.style.width = f.dataset.w + '%'; });
-  }); });
-}
-
-function workRenderGroups() {
-  var box = document.getElementById('work-groups');
-  box.innerHTML = '';
-  if (!workData.groups.length) { box.innerHTML = '<div class="empty-state">No jobs yet</div>'; return; }
-  workData.groups.forEach(function (g) {
-    var count = workData.tasks.filter(function (t) { return t.groupId === g.id && t.status !== 'done'; }).length;
-    var row = document.createElement('div');
-    row.className = 'expense-category-row';
-    row.innerHTML = '<span class="expense-category-row-name">' + icdEscape(g.name) + (g.hasPosts ? ' <span class="work-chip">Posts</span>' : '') + '</span>' +
-      '<span class="expense-category-row-usage">' + count + '</span>' +
-      '<button class="acc-edit-icon-btn" title="Rename">✎</button><button class="acc-edit-icon-btn" title="Delete">🗑</button>';
-    var bs = row.querySelectorAll('button');
-    bs[0].onclick = function () { workOpenGroup(g); };
-    bs[1].onclick = function () {
-      expenseConfirm('Delete "' + g.name + '"? Its tasks stay, without a job.', function () { workRun_('deleteWorkGroup')(g.id); });
-    };
-    box.appendChild(row);
-  });
-}
-
-
-/* live timer text (only while a timer runs and Work is on screen) */
-function workEnsureTicker_() {
-  var running = workData.tasks.some(function (t) { return t.timerStartedAt; });
-  if (running && !workTicker_) {
-    workTicker_ = setInterval(function () {
-      if (document.getElementById('work-view').style.display !== 'block') return;
-      document.querySelectorAll('[data-timer]').forEach(function (el) {
-        var t = workData.tasks.find(function (x) { return String(x.id) === el.dataset.timer; });
-        if (t) el.textContent = workFmtTime(workElapsed(t));
-      });
-      var tl = document.getElementById('work-t-time');
-      if (tl && tl.dataset.timer) {
-        var tt = workData.tasks.find(function (x) { return String(x.id) === tl.dataset.timer; });
-        if (tt) tl.textContent = '⏱ ' + workFmtTime(workElapsed(tt));
-      }
-    }, 1000);
-  } else if (!running && workTicker_) { clearInterval(workTicker_); workTicker_ = null; }
-}
-
-/* ---------- task popup ---------- */
-function workOpenTask(t) {
-  workEditingId = t ? t.id : null;
-  document.getElementById('work-task-modal-title').textContent = t ? 'Edit task' : 'New task';
-  document.getElementById('work-t-title').value = t ? t.title : '';
-  document.getElementById('work-t-status').value = t ? t.status : 'todo';
-  var gs = document.getElementById('work-t-group');
-  gs.innerHTML = '<option value="">—</option>' + workData.groups.map(function (g) {
-    return '<option value="' + g.id + '">' + icdEscape(g.name) + '</option>';
-  }).join('') + '<option value="__new__">+ New job</option>';
-  gs.value = t && t.groupId ? String(t.groupId) : workJob;
-  gs.dataset.prev = gs.value;
-  document.getElementById('work-t-due').value = t ? t.due : '';
-  document.getElementById('work-t-repeat').value = t ? t.repeat : '';
-  document.getElementById('work-t-note').value = t ? t.note : '';
-  expenseSetAmountInputValue(document.getElementById('work-t-fee'), t && t.fee ? t.fee : 0);
-  workDraftSubs_ = t ? t.subtasks.map(function (x) { return { text: x.text, done: x.done, due: x.due || '', st: x.st || '' }; }) : [];
-  workPendingSubDue_ = '';
-  workRenderSubDue_(document.getElementById('work-t-sub-due'), '');
-  workDraftPriority_ = t ? t.priority : 'medium';
-  workRenderPrioPick_();
-  workRenderSubs_();
-  var tl = document.getElementById('work-t-time');
-  tl.dataset.timer = t && t.timerStartedAt ? t.id : '';
-  tl.textContent = t && (t.timeSpent || t.timerStartedAt) ? '⏱ ' + workFmtTime(workElapsed(t)) : '';
-  document.getElementById('work-t-timebox').style.display = tl.textContent ? '' : 'none';
-  document.getElementById('work-task-delete').style.display = t ? '' : 'none';
-  document.getElementById('work-t-suggest').innerHTML = '';
-  document.getElementById('work-task-modal').classList.add('active');
-  if (!t) setTimeout(function () { document.getElementById('work-t-title').focus(); }, 60);
-}
-function workCloseTask_() { document.getElementById('work-task-modal').classList.remove('active'); }
-function workRenderPrioPick_() {
-  document.querySelectorAll('#work-t-priority button').forEach(function (b) {
-    b.classList.toggle('active', b.dataset.p === workDraftPriority_);
-  });
-}
-function workRenderSubs_() {
-  var box = document.getElementById('work-t-subs');
-  box.innerHTML = '';
-  workDraftSubs_.forEach(function (x, i) {
-    var row = document.createElement('div');
-    row.className = 'work-sub' + (x.done ? ' done' : '');
-    row.innerHTML = '<span class="work-sub-check"></span><span class="work-sub-text">' + icdEscape(x.text) + '</span>' +
-      '<label class="work-sub-due"><span></span><input type="date"></label><button type="button" class="work-sub-del">✕</button>';
-    var dl = row.querySelector('.work-sub-due');
-    workRenderSubDue_(dl, x.due, x.done);
-    workWireSubDue_(dl, function (v) { x.due = v; workRenderSubDue_(dl, v, x.done); });
-    var tick = function () {
-      x.done = !x.done; workRenderSubs_();
-      if (x.done) animIn(document.querySelectorAll('#work-t-subs .work-sub-check')[i], 'anim-pop');
-    };
-    row.querySelector('.work-sub-check').onclick = tick;
-    row.querySelector('.work-sub-text').onclick = tick;
-    row.querySelector('.work-sub-del').onclick = function () { workDraftSubs_.splice(i, 1); workRenderSubs_(); };
-    box.appendChild(row);
-  });
-}
-// Titles typed before show up under the box as you type; tap one to use it.
-function workSuggest_() {
-  var input = document.getElementById('work-t-title');
-  var box = document.getElementById('work-t-suggest');
-  var q = input.value.trim().toLowerCase();
-  box.innerHTML = '';
-  if (!q) return;
-  var seen = {}, out = [];
-  workData.tasks.forEach(function (t) {
-    var k = t.title.toLowerCase();
-    if (seen[k] || k === q || k.indexOf(q) === -1) return;
-    seen[k] = true; out.push(t);
-  });
-  out.slice(0, 6).forEach(function (t) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = t.title;
-    b.onclick = function () {
-      input.value = t.title;
-      box.innerHTML = '';
-      // reuse the group / priority it had last time if those are still untouched
-      var gs = document.getElementById('work-t-group');
-      if (!gs.value && t.groupId) { gs.value = String(t.groupId); gs.dataset.prev = gs.value; }
-      if (!workEditingId) { workDraftPriority_ = t.priority; workRenderPrioPick_(); }
-    };
-    box.appendChild(b);
-  });
-}
-// Checklist deadline chip: "📅" when empty, "dd/mm" when set (red once it's passed);
-// tapping it opens the date picker of the invisible date field laid over it.
-var workPendingSubDue_ = '';
-function workRenderSubDue_(label, due, done) {
-  label.querySelector('input').value = due || '';
-  label.querySelector('span').textContent = due ? workFmtDue(due) : '📅';
-  label.classList.toggle('set', !!due);
-  label.classList.toggle('over', !!due && !done && due < workToday_());
-}
-function workWireSubDue_(label, onChange) {
-  var input = label.querySelector('input');
-  input.onclick = function (e) { e.stopPropagation(); try { input.showPicker(); } catch (err) {} };
-  input.onchange = function () { onChange(input.value); };
-}
-function workSaveTask() {
-  var title = document.getElementById('work-t-title').value.trim();
-  if (!title) { toast('Enter a task'); return; }
-  var pending = document.getElementById('work-t-sub-input').value.trim();
-  if (pending) { workDraftSubs_.push({ text: pending, done: false, due: workPendingSubDue_ }); document.getElementById('work-t-sub-input').value = ''; }
-  var g = document.getElementById('work-t-group').value;
-  var task = {
-    id: workEditingId,
-    title: title,
-    groupId: g && g !== '__new__' ? Number(g) : null,
-    status: document.getElementById('work-t-status').value,
-    priority: workDraftPriority_,
-    due: document.getElementById('work-t-due').value,
-    repeat: document.getElementById('work-t-repeat').value,
-    note: document.getElementById('work-t-note').value,
-    fee: expenseAmountInputValue(document.getElementById('work-t-fee')) || null,
-    subtasks: workDraftSubs_
+  el.querySelector('.todo-content-input').value = t ? t.title : '';
+  el.querySelector('.todo-deadline-input').value = t ? t.due : '';
+  var paint = function () {
+    el.querySelectorAll('.wt-impact-pick button').forEach(function (b) {
+      b.classList.toggle('active', Number(b.dataset.i) === wtDraftImpact);
+    });
+    el.querySelector('.wt-impact-name').textContent = WT_IMPACT_NAMES[wtDraftImpact];
   };
-  // every checklist item ticked → the task is done too
-  if (task.subtasks.length && task.subtasks.every(function (x) { return x.done; })) task.status = 'done';
-  var wasDone = workEditingId && (workData.tasks.find(function (t) { return t.id === workEditingId; }) || {}).status === 'done';
-  if (task.status === 'done' && !wasDone) { confetti(null, null, 50); if (workEditingId) workCoins_({ id: workEditingId }); }
-  workCloseTask_();
-  workRun_('saveWorkTask')(task);
+  el.querySelectorAll('.wt-impact-pick button').forEach(function (b) {
+    b.onclick = function () { wtDraftImpact = Number(b.dataset.i); paint(); buzz(6); };
+  });
+  paint();
+  el.querySelector('.todo-save-btn').onclick = function () { wtSave(t ? t.id : null); };
+  el.querySelector('.wt-x-btn').onclick = wtCancelEdit;
+  var del = el.querySelector('.wt-del-btn');
+  if (del) del.onclick = function () {
+    var id = t.id;
+    expenseConfirm('Xoá việc này?', function () { wtEditing = null; workRun_('deleteWorkTask')(id); });
+  };
+}
+
+function wtRender(mode) {
+  var box = document.getElementById('wt-list');
+  if (!box) return;
+  var parts = wtTasks_();
+  var order = [];   // rows in screen order, plus the "done" divider
+  if (wtEditing === 'new') order.push({ key: 'new', t: null, editing: true });
+  parts.open.forEach(function (t) { order.push({ key: String(t.id), t: t, editing: String(wtEditing) === String(t.id) }); });
+  if (parts.done.length) {
+    order.push({ key: 'divider' });
+    parts.done.forEach(function (t) { order.push({ key: String(t.id), t: t, editing: String(wtEditing) === String(t.id) }); });
+  }
+
+  if (!order.length) {
+    box.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>' +
+      (workData.ready ? 'Chưa có việc nào cả, thêm mới thôi!' : 'Làm xong bước ở trên là thêm việc được ngay ✿') + '</div>';
+    return;
+  }
+  if (mode === 'fresh' || box.querySelector('.empty-state')) box.innerHTML = '';
+
+  // where every row is now (for the slide), and which rows already exist
+  var existing = {}, before = {};
+  Array.prototype.forEach.call(box.children, function (el) {
+    if (!el.dataset.key) return;
+    existing[el.dataset.key] = el;
+    before[el.dataset.key] = el.getBoundingClientRect().top;
+  });
+  var keep = {};
+  order.forEach(function (o, i) {
+    var el = existing[o.key];
+    if (o.key === 'divider') {
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'wt-divider';
+        el.dataset.key = 'divider';
+        el.textContent = 'Đã xong · tự xoá sau 3 ngày';
+      }
+    } else if (!el) {
+      el = wtBuildRow_(o.t, o.editing);
+    } else if (el.dataset.sig !== (o.t ? wtRowSig_(o.t, o.editing) : 'edit')) {
+      wtFillRow_(el, o.t, o.editing);
+    }
+    keep[o.key] = true;
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+  });
+  Object.keys(existing).forEach(function (k) { if (!keep[k]) existing[k].remove(); });
+
+  // FLIP: slide every row that moved from its old place to the new one
+  if (mode === 'flip' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    Array.prototype.forEach.call(box.children, function (el) {
+      var k = el.dataset.key;
+      if (!(k in before)) return;
+      var dy = before[k] - el.getBoundingClientRect().top;
+      if (!dy) return;
+      el.style.transition = 'none';
+      el.style.transform = 'translateY(' + dy + 'px)';
+      void el.offsetWidth;
+      el.style.transition = 'transform .45s var(--ease-soft)';
+      el.style.transform = '';
+      var clean = function () { el.style.transition = ''; el.removeEventListener('transitionend', clean); };
+      el.addEventListener('transitionend', clean);
+    });
+  }
+}
+
+/* ---------- tick ---------- */
+function wtToggle(id, el) {
+  if (wtEditing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
+  var t = wtFind_(id);
+  if (!t) return;
+  var next = !wtIsDone_(t);
+  var prevDoneAt = t.doneAt;
+  t.status = next ? 'done' : 'todo';
+  t.doneAt = next ? new Date().toISOString() : null;
+  // same as the Home list: only this row flips in place (strike-through + tick animate)
+  el.classList.toggle('checked', next);
+  var box = el.querySelector('.todo-check');
+  if (box) box.classList.toggle('checked', next);
+
+  if (next) {
+    var left = wtTasks_().open.length;
+    var r = box ? box.getBoundingClientRect() : null;
+    if (window.NamuCoins) NamuCoins.reward('work:' + t.id);
+    if (!left) confetti(null, null, 70);
+    else { buzz(10); confetti(r ? r.left + r.width / 2 : null, r ? r.top + r.height / 2 : null, 34); }
+  }
+  // let the strike-through finish, then slide the row to its new place
+  clearTimeout(wtMoveTimer_);
+  wtMoveTimer_ = setTimeout(function () { wtRender('flip'); wtRenderSide_(); }, 650);
+
+  wtPending_++;
+  google.script.run
+    .withSuccessHandler(function (d) {
+      wtPending_--;
+      if (wtPending_ !== 0 || wtEditing !== null || !d || !d.tasks) return;
+      workData = d;
+      clearTimeout(wtMoveTimer_);
+      wtMoveTimer_ = setTimeout(function () { wtRender('flip'); wtRenderSide_(); }, 250);
+    })
+    .withFailureHandler(function (err) {
+      wtPending_--;
+      t.status = next ? 'todo' : 'done';
+      t.doneAt = prevDoneAt;
+      wtRender('flip');
+      toast('Error: ' + ((err && err.message) || err));
+    })
+    .setWorkTaskStatus(t.id, t.status);
+}
+
+/* ---------- add / edit ---------- */
+function wtOpenAdd() {
+  if (!workData.ready) { toast('Làm bước ở trên trước đã ✿'); return; }
+  if (wtEditing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
+  wtEditing = 'new';
+  wtDraftImpact = 3;
+  wtRender('flip');
+  var input = document.querySelector('#wt-list .todo-item.editing .todo-content-input');
+  if (input) input.focus();
+}
+function wtOpenEdit(id) {
+  if (wtEditing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
+  wtEditing = id;
+  wtRender('flip');
+  var input = document.querySelector('#wt-list .todo-item.editing .todo-content-input');
+  if (input) input.focus();
+}
+function wtCancelEdit() {
+  wtEditing = null;
+  wtRender('flip');
+}
+function wtSave(id) {
+  if (wtSaving_) return;     // Enter (enter-confirm.js) and the button can both fire
+  var el = document.querySelector('#wt-list .todo-item.editing');
+  if (!el) return;
+  var title = el.querySelector('.todo-content-input').value.trim();
+  if (!title) { toast('Nhập nội dung việc cần làm đã ✿'); return; }
+  var t = id ? wtFind_(id) : null;
+  var gSel = el.querySelector('.wt-group-input');
+  var item = {
+    id: id || null,
+    title: title,
+    due: el.querySelector('.todo-deadline-input').value,
+    impact: wtDraftImpact,
+    groupId: gSel ? (gSel.value || null) : (t ? t.groupId : (workJob || null))
+  };
+  wtSaving_ = true;
+  wtEditing = null;
+  workRun_('saveWorkTodo')(item);
 }
 
 /* ---------- group popup ---------- */
 function workOpenGroup(g) {
   workEditingGroupId = g ? g.id : null;
-  document.getElementById('work-group-modal-title').textContent = g ? 'Edit job' : 'New job';
+  document.getElementById('work-group-modal-title').textContent = g ? 'Sửa nhóm' : 'Nhóm mới';
   document.getElementById('work-group-name').value = g ? g.name : '';
   document.getElementById('work-group-posts').checked = !!(g && g.hasPosts);
+  document.getElementById('work-group-delete').style.display = g ? '' : 'none';
   document.getElementById('work-group-modal').classList.add('active');
   setTimeout(function () { document.getElementById('work-group-name').focus(); }, 60);
 }
 function workSaveGroup() {
   var name = document.getElementById('work-group-name').value.trim();
-  if (!name) { toast('Enter a name'); return; }
-  var fromTask = document.getElementById('work-task-modal').classList.contains('active');
+  if (!name) { toast('Đặt tên nhóm đã ✿'); return; }
   document.getElementById('work-group-modal').classList.remove('active');
-  showLoading();
-  google.script.run
-    .withSuccessHandler(function (d) {
-      hideLoading();
-      var before = workData.groups.map(function (x) { return x.id; });
-      workApply(d);
-      if (fromTask) {      // came from "+ New group" in the task popup → pick it there
-        var created = workData.groups.find(function (x) { return before.indexOf(x.id) === -1; });
-        var gs = document.getElementById('work-t-group');
-        var keep = created ? String(created.id) : gs.dataset.prev;
-        gs.innerHTML = '<option value="">—</option>' + workData.groups.map(function (x) {
-          return '<option value="' + x.id + '">' + icdEscape(x.name) + '</option>';
-        }).join('') + '<option value="__new__">+ New job</option>';
-        gs.value = keep || ''; gs.dataset.prev = gs.value;
-      }
-    })
-    .withFailureHandler(workFail_)
-    .saveWorkGroup(workEditingGroupId, name, document.getElementById('work-group-posts').checked);
+  workRun_('saveWorkGroup')(workEditingGroupId, name, document.getElementById('work-group-posts').checked);
 }
-
+function workDeleteGroup() {
+  var id = workEditingGroupId;
+  var g = workData.groups.find(function (x) { return x.id === id; });
+  if (!g) return;
+  expenseConfirm('Xoá nhóm "' + g.name + '"? Việc trong nhóm vẫn giữ, chỉ không còn nhóm.', function () {
+    document.getElementById('work-group-modal').classList.remove('active');
+    if (String(id) === workJob) workSetJob_('');
+    workRun_('deleteWorkGroup')(id);
+  });
+}
 
 /* ---------- wiring ---------- */
 document.addEventListener('DOMContentLoaded', function () {
-  document.getElementById('work-add-btn').onclick = function () { workOpenTask(null); };
-  document.querySelectorAll('.work-tab').forEach(function (b) { b.onclick = function () { workSetTab(b.dataset.wtab); }; });
-  ['work-f-search', 'work-f-status', 'work-f-priority', 'work-f-from', 'work-f-to'].forEach(function (id) {
-    var el = document.getElementById(id);
-    el.oninput = el.onchange = function () { workRenderAll(); };
-  });
-  document.getElementById('work-f-period').onchange = function () {
-    document.getElementById('work-f-range').style.display = this.value === 'custom' ? '' : 'none';
-    workRenderAll();
-  };
-  document.getElementById('work-group-add-btn').onclick = function () { workOpenGroup(null); };
-  document.getElementById('work-groups-close').onclick = function () { document.getElementById('work-groups-modal').classList.remove('active'); };
-
-  document.getElementById('work-task-close').onclick = workCloseTask_;
-  document.getElementById('work-task-cancel').onclick = workCloseTask_;
-  document.getElementById('work-task-save').onclick = workSaveTask;
-  document.getElementById('work-task-delete').onclick = function () {
-    var id = workEditingId;
-    expenseConfirm('Delete this task?', function () { workCloseTask_(); workRun_('deleteWorkTask')(id); });
-  };
-  document.getElementById('work-t-title').oninput = workSuggest_;
-  document.querySelectorAll('#work-t-priority button').forEach(function (b) {
-    b.onclick = function () { workDraftPriority_ = b.dataset.p; workRenderPrioPick_(); };
-  });
-  document.getElementById('work-t-group').onchange = function () {
-    if (this.value === '__new__') { this.value = this.dataset.prev || ''; workOpenGroup(null); return; }
-    this.dataset.prev = this.value;
-  };
-  document.getElementById('work-t-sub-input').onkeydown = function (e) {
-    if (e.key !== 'Enter') return;
-    e.preventDefault(); e.stopPropagation();
-    var v = this.value.trim();
-    if (!v) return;
-    workDraftSubs_.push({ text: v, done: false, due: workPendingSubDue_ });
-    this.value = '';
-    workPendingSubDue_ = '';
-    workRenderSubDue_(document.getElementById('work-t-sub-due'), '');
-    workRenderSubs_();
-  };
-  document.getElementById('work-t-time-reset').onclick = function () {
-    var id = workEditingId;
-    if (!id) return;
-    expenseConfirm('Reset the timer of this task to 0?', function () {
-      document.getElementById('work-t-time').dataset.timer = '';
-      document.getElementById('work-t-timebox').style.display = 'none';
-      workRun_('resetWorkTimer')(id);
-      toast('Timer reset');
-    });
-  };
-  workWireSubDue_(document.getElementById('work-t-sub-due'), function (v) {
-    workPendingSubDue_ = v;
-    workRenderSubDue_(document.getElementById('work-t-sub-due'), v);
+  document.getElementById('wt-add-btn').onclick = wtOpenAdd;
+  document.getElementById('wt-group-add').onclick = function () { workOpenGroup(null); };
+  document.querySelectorAll('.wt-tab').forEach(function (b) { b.onclick = function () { workSetTab(b.dataset.wtab); }; });
+  document.getElementById('wt-help-btn').onclick = function () { document.getElementById('wt-help-modal').classList.add('active'); };
+  document.getElementById('wt-help-close').onclick = function () { document.getElementById('wt-help-modal').classList.remove('active'); };
+  document.getElementById('wt-help-modal').addEventListener('click', function (e) {
+    if (e.target === this) this.classList.remove('active');
   });
 
   document.getElementById('work-group-close').onclick = function () { document.getElementById('work-group-modal').classList.remove('active'); };
   document.getElementById('work-group-cancel').onclick = function () { document.getElementById('work-group-modal').classList.remove('active'); };
   document.getElementById('work-group-save').onclick = workSaveGroup;
+  document.getElementById('work-group-delete').onclick = workDeleteGroup;
 
+  // the scores depend on today's date: reload when the page comes back on a new day
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    var v = document.getElementById('work-view');
+    if (v && v.style.display === 'block' && workData.today && workData.today !== expenseTodayStr()) workLoad();
+  });
 });

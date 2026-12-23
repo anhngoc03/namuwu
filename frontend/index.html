@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=78">
-  <link rel="stylesheet" href="/cute.css?v=78">
+  <link rel="stylesheet" href="/style.css?v=79">
+  <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=78"></script>
 </head>
 <body>
@@ -250,55 +250,40 @@
         <footer class="nm-foot">created by namu •˖*</footer>
       </div>
 
-      <!-- -------- WORK VIEW (Personal) — logic in work.js -------- -->
+      <!-- -------- WORK VIEW (Personal) — to-do list chấm điểm, logic in work.js -------- -->
       <div id="work-view" class="app-view" style="display:none;">
-        <div class="work-head">
-          <h2 class="page-title">Work</h2>
-          <button class="pill-btn" id="work-add-btn">+ Task</button>
-        </div>
+        <div class="wt-layout">
+          <aside class="wt-side work-card">
+            <div class="wt-side-head">
+              <span class="wt-side-title">Nhóm việc</span>
+              <button type="button" class="wt-side-add" id="wt-group-add" title="Thêm nhóm">+</button>
+            </div>
+            <div class="wt-groups" id="wt-groups"></div>
+          </aside>
 
-        <div class="work-jobs" id="work-jobs"></div>
+          <section class="wt-main home-todo-panel">
+            <div class="home-todo-header">
+              <div class="home-todo-titlewrap">
+                <h2 class="home-todo-title" id="wt-title">TO DO LIST</h2>
+                <button type="button" class="wt-help-btn" id="wt-help-btn" title="Cách chấm điểm" aria-label="Cách chấm điểm">?</button>
+              </div>
+              <div class="home-todo-toolbar">
+                <button class="pill-btn" id="wt-add-btn">+ Add</button>
+              </div>
+            </div>
 
-        <div class="work-card work-first" id="work-first">
-          <div class="work-first-title">Do first</div>
-          <div id="work-first-list"></div>
-        </div>
+            <div class="wt-tabs" id="wt-tabs" style="display:none;">
+              <button type="button" class="wt-tab active" data-wtab="list">To-do</button>
+              <button type="button" class="wt-tab" data-wtab="posts">Posts</button>
+            </div>
 
-        <div class="work-tabs">
-          <button class="work-tab active" data-wtab="list">List</button>
-          <button class="work-tab" data-wtab="board">Board</button>
-          <button class="work-tab" data-wtab="stats">Stats</button>
-          <button class="work-tab" data-wtab="posts" id="work-tab-posts" style="display:none;">Posts</button>
-        </div>
-
-        <div class="work-filters" id="work-filters">
-          <input type="text" id="work-f-search" placeholder="Search" autocomplete="off">
-          <select id="work-f-status">
-            <option value="">All statuses</option>
-            <option value="open">Not done</option>
-            <option value="todo">To do</option><option value="doing">Doing</option>
-            <option value="paused">Paused</option><option value="done">Done</option>
-          </select>
-          <select id="work-f-priority">
-            <option value="">All priorities</option>
-            <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-          </select>
-          <select id="work-f-period">
-            <option value="">Any time</option>
-            <option value="week">This week</option>
-            <option value="month">This month</option>
-            <option value="custom">Custom…</option>
-          </select>
-          <span class="work-f-range" id="work-f-range" style="display:none;">
-            <input type="date" id="work-f-from"><span>–</span><input type="date" id="work-f-to">
-          </span>
-        </div>
-
-        <div class="work-panel" data-wpanel="list"><div id="work-list"></div></div>
-        <div class="work-panel" data-wpanel="board" style="display:none;"><div class="work-board" id="work-board"></div></div>
-        <div class="work-panel" data-wpanel="stats" style="display:none;"><div class="work-card" id="work-stats"></div></div>
-        <div class="work-panel" data-wpanel="posts" style="display:none;">
-          <div class="posts-bar">
+            <div class="work-panel" data-wpanel="list">
+              <div class="wt-setup" id="wt-setup" style="display:none;"></div>
+              <div class="wt-old" id="wt-old" style="display:none;"></div>
+              <div id="wt-list" class="home-todo-list"></div>
+            </div>
+            <div class="work-panel" data-wpanel="posts" style="display:none;">
+              <div class="posts-bar">
             <div class="posts-sub">
               <button class="posts-subtab active" data-ptab="plan">Calendar</button>
               <button class="posts-subtab" data-ptab="drafts">Drafts</button>
@@ -312,6 +297,8 @@
             <button class="pill-btn secondary" id="posts-auto-btn">Auto-schedule</button>
           </div>
           <div id="posts-body"></div>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -978,79 +965,40 @@
   </div>
 
   <!-- ================= WORK MODALS ================= -->
-  <div id="work-task-modal" class="modal-overlay">
-    <div class="modal-box work-task-box">
+  <div id="wt-help-modal" class="modal-overlay">
+    <div class="modal-box wt-help-box">
       <div class="modal-header">
-        <h3 id="work-task-modal-title">New task</h3>
-        <button id="work-task-close" class="modal-close">✕</button>
+        <h3>Cách chấm điểm</h3>
+        <button id="wt-help-close" class="modal-close">✕</button>
       </div>
-      <div class="expense-field-caption">Task</div>
-      <div class="work-title-wrap">
-        <input type="text" id="work-t-title" maxlength="200" autocomplete="off">
-        <div class="work-suggest" id="work-t-suggest"></div>
-      </div>
-      <div class="expense-field-caption">Priority</div>
-      <div class="work-prio-pick" id="work-t-priority">
-        <button type="button" data-p="high">High</button>
-        <button type="button" data-p="medium">Medium</button>
-        <button type="button" data-p="low">Low</button>
-      </div>
-      <div class="work-two">
-        <div>
-          <div class="expense-field-caption">Status</div>
-          <select id="work-t-status" class="expense-modal-select">
-            <option value="todo">To do</option><option value="doing">Doing</option>
-            <option value="paused">Paused</option><option value="done">Done</option>
-          </select>
-        </div>
-        <div>
-          <div class="expense-field-caption">Group</div>
-          <select id="work-t-group" class="expense-modal-select"></select>
-        </div>
-      </div>
-      <div class="work-two">
-        <div>
-          <div class="expense-field-caption">Due</div>
-          <input type="date" id="work-t-due">
-        </div>
-        <div>
-          <div class="expense-field-caption">Repeat</div>
-          <select id="work-t-repeat" class="expense-modal-select">
-            <option value="">No</option><option value="daily">Daily</option>
-            <option value="weekly">Weekly</option><option value="monthly">Monthly</option>
-          </select>
-        </div>
-      </div>
-      <div class="expense-field-caption">Checklist</div>
-      <div id="work-t-subs"></div>
-      <div class="work-sub-add">
-        <input type="text" id="work-t-sub-input" maxlength="200" placeholder="+ Item" autocomplete="off" data-own-enter>
-        <label class="work-sub-due" id="work-t-sub-due" title="Deadline"><span>📅</span><input type="date"></label>
-      </div>
-      <div class="expense-field-caption">Fee</div>
-      <div class="expense-amount-row"><input type="text" id="work-t-fee" class="expense-amount-field" placeholder="0" inputmode="numeric"><span>đ</span></div>
-      <div class="expense-field-caption">Note</div>
-      <textarea id="work-t-note" rows="3" data-own-enter></textarea>
-      <div class="work-time-line" id="work-t-timebox">
-        <span id="work-t-time"></span>
-        <button type="button" class="work-time-reset" id="work-t-time-reset">Reset timer</button>
-      </div>
-      <div class="modal-actions">
-        <button class="pill-btn secondary" id="work-task-delete" style="display:none;">Delete</button>
-        <button class="pill-btn secondary" id="work-task-cancel">Cancel</button>
-        <button class="pill-btn" id="work-task-save">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="work-groups-modal" class="modal-overlay">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Jobs</h3>
-        <button id="work-groups-close" class="modal-close">✕</button>
-      </div>
-      <div id="work-groups"></div>
-      <div class="modal-actions"><button class="pill-btn" id="work-group-add-btn">+ Job</button></div>
+      <p class="wt-help-lead"><b>Điểm = Độ gấp × Tác động</b> (1–25). Việc điểm cao lên đầu; bằng điểm thì việc hạn sớm hơn lên trước. Độ gấp tự đổi theo ngày, nên thứ tự tự cập nhật mỗi ngày.</p>
+      <div class="wt-help-cap">Độ gấp (tự tính từ hạn chót)</div>
+      <table class="wt-help-table">
+        <tr><th>Điểm</th><th>Còn bao lâu tới hạn</th></tr>
+        <tr><td>5</td><td>Quá hạn hoặc hạn hôm nay</td></tr>
+        <tr><td>4</td><td>Còn 1–2 ngày</td></tr>
+        <tr><td>3</td><td>Còn 3–7 ngày</td></tr>
+        <tr><td>2</td><td>Còn 8–14 ngày</td></tr>
+        <tr><td>1</td><td>Còn trên 14 ngày, hoặc không đặt hạn</td></tr>
+      </table>
+      <div class="wt-help-cap">Tác động (bạn tự chọn khi thêm việc)</div>
+      <table class="wt-help-table">
+        <tr><th>Điểm</th><th>Mức</th><th>Khi nào chọn</th></tr>
+        <tr><td>5</td><td>Rất lớn</td><td>Lãnh đạo/đơn vị ngoài chờ, trễ là hỏng việc lớn hoặc bị kiểm tra</td></tr>
+        <tr><td>4</td><td>Lớn</td><td>Ảnh hưởng cả phòng/nhiều người, khó làm lại</td></tr>
+        <tr><td>3</td><td>Vừa</td><td>Ảnh hưởng vài người hoặc việc chung của nhóm</td></tr>
+        <tr><td>2</td><td>Nhỏ</td><td>Chủ yếu ảnh hưởng mình, dễ bù lại</td></tr>
+        <tr><td>1</td><td>Rất nhỏ</td><td>Làm lúc rảnh cũng được</td></tr>
+      </table>
+      <div class="wt-help-cap">Đọc điểm</div>
+      <table class="wt-help-table">
+        <tr><th>Điểm</th><th>Nghĩa</th></tr>
+        <tr><td><span class="wt-score b-now">15–25</span></td><td>Làm ngay</td></tr>
+        <tr><td><span class="wt-score b-plan">8–14</span></td><td>Lên lịch làm sớm</td></tr>
+        <tr><td><span class="wt-score b-fit">4–7</span></td><td>Xen vào lúc trống</td></tr>
+        <tr><td><span class="wt-score b-later">1–3</span></td><td>Để sau</td></tr>
+      </table>
+      <p class="wt-help-note">Việc đã tích xong bị gạch, xuống cuối danh sách và tự xoá sau 3 ngày.</p>
     </div>
   </div>
 
@@ -1142,12 +1090,13 @@
   <div id="work-group-modal" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 id="work-group-modal-title">New job</h3>
+        <h3 id="work-group-modal-title">Nhóm mới</h3>
         <button id="work-group-close" class="modal-close">✕</button>
       </div>
-      <input type="text" id="work-group-name" maxlength="60" placeholder="e.g. KOC" autocomplete="off">
+      <input type="text" id="work-group-name" maxlength="60" placeholder="vd. QLCL, KOC" autocomplete="off">
       <label class="expense-checkbox-row"><input type="checkbox" id="work-group-posts"> Has Posts</label>
       <div class="modal-actions">
+        <button class="pill-btn secondary" id="work-group-delete" style="display:none;">Delete</button>
         <button class="pill-btn secondary" id="work-group-cancel">Cancel</button>
         <button class="pill-btn" id="work-group-save">Save</button>
       </div>
@@ -1713,7 +1662,7 @@
   <script src="/converter.js?v=78"></script>
   <script src="/deco.js?v=78"></script>
   <script src="/app.js?v=78"></script>
-  <script src="/work.js?v=78"></script>
+  <script src="/work.js?v=79"></script>
   <script src="/posts.js?v=78"></script>
   <script src="/calendar.js?v=78"></script>
   <script src="/foodart.js?v=78"></script>
