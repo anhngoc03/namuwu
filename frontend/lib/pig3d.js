@@ -1,13 +1,13 @@
 /**
  * pig3d.js — the Nguồn piggy bank in 3D (Money › Overview), after the reference sheet:
  * a clear glass pig (pink ears, snout and cheeks, black dot eyes, coin slot, curly tail,
- * 4 short clear feet) holding gold star coins. It stands still; turn() spins it half way round.
+ * 4 short clear feet) holding gold star coins. It stands still; drag left / right to turn it round.
  * Loaded only when Money opens (funds.js › mountPig). three.js r170 (MIT), lib/three.module.min.js.
  */
 import * as THREE from './three.module.min.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
 
-let renderer = null, scene, camera, pig, coins = null, coinRatio = -1, spin = 0, turning = false;
+let renderer = null, scene, camera, pig, coins = null, coinRatio = -1;
 const A = 1.15, B = 1.0, C = 1.3;       // the body: an egg-ish ellipsoid (half widths x, y, z)
 
 // clear glass: see-through, with the room's reflections and a bright clearcoat
@@ -157,21 +157,51 @@ export function mount(el, ratio) {
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (Math.abs(ratio - coinRatio) > 0.001) buildCoins(ratio);
   if (renderer.domElement.parentNode !== el) el.appendChild(renderer.domElement);
+  wireDrag(renderer.domElement);
   draw();
   return true;
 }
 
-// a tap: the pig turns half way round (and back on the next tap), then stands still again
-export function turn() {
-  if (!renderer || turning) return;
-  turning = true;
-  const from = pig.rotation.y, to = from + Math.PI, t0 = performance.now(), dur = 1100;
-  const step = (now) => {
-    const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    pig.rotation.y = from + (to - from) * e;
-    pig.position.y = Math.sin(k * Math.PI) * 0.12;   // a little hop while it turns
-    draw();
-    if (k < 1) requestAnimationFrame(step); else { turning = false; spin++; }
-  };
-  requestAnimationFrame(step);
+// Drag (mouse or finger) left / right to turn the pig round its own upright axis, 360°.
+// Speed follows the drag; on release it coasts a little and slows to a stop. No auto-turn,
+// no moving, zooming or tilting. Frames are drawn only while it moves.
+let dragging = false, lastX = 0, lastT = 0, vel = 0, raf = 0;
+const PER_PX = 0.011;            // radians per pixel dragged
+function loop(t) {
+  raf = 0;
+  if (dragging) return;
+  const dt = Math.min(50, t - (loop.t || t)); loop.t = t;
+  pig.rotation.y += vel * dt;
+  vel *= Math.pow(0.0025, dt / 1000);          // ~ eases out over about a second
+  draw();
+  if (Math.abs(vel) > 0.00002) raf = requestAnimationFrame(loop); else { vel = 0; loop.t = 0; }
 }
+function wireDrag(cv) {
+  if (cv.dataset.drag) return;
+  cv.dataset.drag = '1';
+  cv.style.touchAction = 'pan-y';              // up / down still scrolls the page
+  cv.addEventListener('pointerdown', (e) => {
+    dragging = true; vel = 0; lastX = e.clientX; lastT = performance.now();
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const now = performance.now(), dx = e.clientX - lastX, dt = Math.max(1, now - lastT);
+    pig.rotation.y += dx * PER_PX;
+    vel = vel * 0.6 + (dx * PER_PX / dt) * 0.4;  // radians per ms, smoothed
+    lastX = e.clientX; lastT = now;
+    draw();
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (performance.now() - lastT > 80) vel = 0;   // held still before letting go: no coasting
+    loop.t = 0;
+    if (vel) raf = requestAnimationFrame(loop);
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('lostpointercapture', end);
+}
+export function turn() {}

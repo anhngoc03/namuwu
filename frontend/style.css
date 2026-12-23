@@ -2847,3 +2847,8 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
   .expense-pie-grid{ grid-template-columns:1fr; }
   .expense-pie-svg{ flex-basis:120px; width:120px; height:120px; }
 }
+.funds-source{ position:relative; }
+.funds-source .funds-eye{ top:14px; right:14px; }
+.fp-3d .fp-canvas{ cursor:grab; }
+.fp-3d .fp-canvas:active{ cursor:grabbing; }
+.hist-transfer .expense-history-row-amt, .hist-savings .expense-history-row-amt{ color:var(--exp-muted); }

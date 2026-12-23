@@ -60,7 +60,7 @@
     return t;
   }
 
-  /* ---------------- the glass piggy bank (after your reference sheet): stands still, a tap turns it round ---------------- */
+  /* ---------------- the glass piggy bank (after your reference sheet): stands still, drag to turn it ---------------- */
   function starPath(r) {
     var p = [];
     for (var i = 0; i < 10; i++) {
@@ -136,7 +136,7 @@
   // the pig: a real 3D one (lib/pig3d.js, three.js) when the browser can; the drawing stays as a stand-in
   var pig3d = null, pig3dTried = false;
   function piggy(ratio) {
-    return '<div class="fp-3d" id="funds-pig" role="button" tabindex="0" aria-label="Xoay heo đất">' +
+    return '<div class="fp-3d" id="funds-pig" aria-label="Heo đất, kéo để xoay">' +
       '<div class="fp-flat">' + piggySvg(ratio, false) + '</div></div>';
   }
   function mountPig(ratio) {
@@ -146,7 +146,7 @@
     if (pig3d) { go(pig3d); return; }
     if (pig3dTried) return;
     pig3dTried = true;
-    import('/lib/pig3d.js?v=1').then(function (m) { pig3d = m; go(m); var e2 = $('funds-pig'); if (e2 && e2 !== el) go(m); }).catch(function () {});
+    import('/lib/pig3d.js?v=2').then(function (m) { pig3d = m; go(m); var e2 = $('funds-pig'); if (e2 && e2 !== el) go(m); }).catch(function () {});
   }
   // how full the pig looks: against one month of what you split (or 20 million before anything is set)
   function piggyRatio(bal) {
@@ -177,10 +177,12 @@
     var html = '<div class="expense-card funds-source">' +
       '<div class="funds-pig-wrap">' + piggy(ratio) + '</div>' +
       '<div class="funds-source-info">' +
+        '<button type="button" class="money-eye-btn funds-eye" aria-label="Hide / show amounts" title="Hide / show amounts">' +
+          '<svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+          '<svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2.2 3 5.4 4.6 9 4.6s6.8-1.6 9-4.6"/><path d="M6.2 13.4 4.5 16M12 14.6V17.5M17.8 13.4l1.7 2.6"/></svg></button>' +
         '<div class="funds-source-label">' + esc(src ? src.name : 'Nguồn') + '</div>' +
         '<div class="funds-source-bal money' + (srcBal < 0 ? ' neg' : '') + '">' + fmt(srcBal) + '</div>' +
         (split ? '<div class="funds-muted money">Đã chia ' + fmt(split) + '</div>' : '') +
-        walletChips(src) +
         '<div class="funds-actions">' +
           '<button class="pill-btn" id="funds-salary-btn">+ Income</button>' +
           '<button class="pill-btn secondary" id="funds-spend-btn">+ Spend</button>' +
@@ -250,12 +252,10 @@
   function wire(root) {
     var on = function (id, fn) { var el = $(id); if (el) el.onclick = fn; };
     on('funds-setup-btn', openSetup);
-    var pig = $('funds-pig');
-    if (pig) {
-      var turn = function () { if (pig3d && pig.classList.contains('is-3d')) pig3d.turn(); };
-      pig.onclick = turn;
-      pig.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(); } };
-    }
+    root.querySelectorAll('.money-eye-btn').forEach(function (b) {
+      if (typeof toggleMoneyHidden === 'function') b.onclick = toggleMoneyHidden;
+      b.setAttribute('aria-pressed', document.body.classList.contains('money-hidden') ? 'true' : 'false');
+    });
     on('funds-salary-btn', function () { openSalary(); });
     on('funds-spend-btn', function () { openSplit(); });
     on('funds-sv-edit', function () { expenseOpenSavingsGoalModal(); });
@@ -307,7 +307,9 @@
   /* ---------------- ⚙ setup: the split + the list of funds ---------------- */
   function openSetup() {
     var c = cfg();
-    var html = '<div class="expense-field-caption">Gửi sổ tiết kiệm mỗi tháng</div>' + amountField('fs-savings', c.split.savings) +
+    var src0 = fundBy('source');
+    var html = '<div class="expense-field-caption">Tên heo</div><input type="text" id="fs-pig-name" class="funds-text" maxlength="40" value="' + esc(src0 ? src0.name : 'Nguồn') + '">' +
+      '<div class="expense-field-caption">Gửi sổ tiết kiệm mỗi tháng</div>' + amountField('fs-savings', c.split.savings) +
       '<div class="expense-field-caption">Góp quỹ chung mỗi tháng (tiêu ở mục Love)</div>' + amountField('fs-love', c.split.love) +
       '<div class="expense-field-caption">Các quỹ</div><div class="funds-setup-list">' +
       [fundBy('source')].concat(ordered()).map(function (f) {
@@ -320,6 +322,8 @@
     var body = modal('Quỹ', html, function () {
       var n = clone(c);
       n.split = { savings: amt('fs-savings'), love: amt('fs-love') };
+      var pn = $('fs-pig-name').value.trim();
+      if (pn) n.funds.forEach(function (f) { if (f.kind === 'source') f.name = pn; });
       run('saveMoneyFunds', [n, expensePeriod], function () { toast('Đã lưu ✿'); });
     });
     body.querySelectorAll('[data-fs-edit]').forEach(function (b) { b.onclick = function () { openFund(fundById(b.dataset.fsEdit)); }; });
@@ -585,5 +589,6 @@
   window.fundsLevelsOf = function (wid) {
     return fundsOf(wid).map(function (f) { return { id: f.id, label: (f.kind === 'source' ? f.name : title(f)) + (LEVEL[f.kind] ? ' · ' + f.name : '') }; });
   };
+  window.fundsLevelLabel = function (id) { var f = fundById(id); return f ? (LEVEL[f.kind] ? title(f) + ' · ' + f.name : f.name) : ''; };
   window.fundsEntryLevel = function (e) { return e && e.walletId != null && fundsOf(e.walletId).length ? entryFund(e) : null; };
 })();

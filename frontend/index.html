@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=89">
+  <link rel="stylesheet" href="/style.css?v=90">
   <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=78"></script>
 </head>
@@ -422,7 +422,6 @@
           <button class="expense-tab-btn" data-tab="stats">Statistics</button>
           <button class="expense-tab-btn" data-tab="budget">Budget</button>
           <button class="expense-tab-btn" data-tab="history">History</button>
-          <button class="expense-tab-btn" data-tab="categories">Categories</button>
         </div>
 
         <div class="expense-panel" data-panel="overview">
@@ -436,10 +435,6 @@
           <div id="funds-root"></div>
 
           <div class="expense-card expense-remain-card">
-            <button type="button" class="money-eye-btn" aria-label="Hide / show amounts" title="Hide / show amounts">
-              <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2.2 3 5.4 4.6 9 4.6s6.8-1.6 9-4.6"/><path d="M6.2 13.4 4.5 16M12 14.6V17.5M17.8 13.4l1.7 2.6"/></svg>
-            </button>
             <div class="expense-remain-label">Remaining this month</div>
             <div class="expense-remain-value money" id="expense-remaining-value">0<small>đ</small></div>
             <div class="expense-progress-track"><div class="expense-progress-fill" id="expense-progress-fill"></div></div>
@@ -541,30 +536,32 @@
           <div class="expense-section-title">By category</div>
           <div id="expense-budget-by-category"></div>
           <div id="expense-budget-add-row"></div>
+
+          <div class="expense-section-title">Categories</div>
+          <div class="expense-card" id="expense-category-list"></div>
+
+          <div class="expense-card expense-add-category-card">
+            <div class="expense-section-title">Add new category</div>
+            <button class="pill-btn" id="expense-new-category-btn">+ New category</button>
+          </div>
         </div>
 
         <div class="expense-panel" data-panel="history" style="display:none;">
-          <div class="expense-section-title">Expense History — <span id="expense-history-month-label"></span></div>
+          <div class="expense-section-title">History — <span id="expense-history-month-label"></span></div>
           <div class="expense-history-filters">
             <input type="text" id="expense-history-search" placeholder="Search notes, e.g. coffee" autocomplete="off">
             <select id="expense-history-category-filter"></select>
             <select id="expense-history-wallet-filter"></select>
             <select id="expense-history-amount-filter">
-              <option value="">All amounts</option>
-              <option value="lt100">Under 100k</option>
-              <option value="100to500">100k – 500k</option>
-              <option value="gt500">Above 500k</option>
+              <option value="">All kinds</option>
+              <option value="expense">Expenses</option>
+              <option value="income">Income</option>
+              <option value="transfer">Transfers</option>
+              <option value="savings">Savings</option>
             </select>
           </div>
           <div class="expense-card" id="expense-history-list"></div>
 
-          <div class="expense-card">
-            <div class="expense-section-title expense-collapse-head" id="expense-income-head"><span>Income this month</span></div>
-            <div id="expense-income-list"></div>
-            <div class="expense-income-add-wrap"><button class="pill-btn expense-income-add-btn" id="expense-income-add-btn">+ Add income</button></div>
-          </div>
-
-          <div class="expense-card" id="expense-transfers-list"></div>
 
           <div class="expense-card expense-wallets-card">
             <div class="expense-wallets-head">
@@ -578,35 +575,6 @@
             <div class="expense-income-add-wrap"><button class="pill-btn expense-income-add-btn" id="expense-wallet-add-btn">+ Add source</button></div>
           </div>
 
-          <div class="expense-card expense-savings-card">
-            <div class="expense-savings-head">
-              <div>
-                <div class="expense-sub-line" style="margin:0;">Savings goal</div>
-                <div class="expense-savings-name" id="expense-savings-name"></div>
-              </div>
-              <span class="expense-edit-link" id="expense-savings-edit-link">Edit</span>
-            </div>
-            <div class="expense-progress-track"><div class="expense-progress-fill expense-savings-fill" id="expense-savings-fill"></div></div>
-            <div class="expense-progress-meta"><span id="expense-savings-meta-left" class="money"></span><span id="expense-savings-meta-right" class="money"></span></div>
-            <div class="expense-savings-actions">
-              <button class="pill-btn" id="expense-savings-deposit-btn">+ Deposit</button>
-              <button class="pill-btn secondary" id="expense-savings-spend-btn">− Spend</button>
-            </div>
-            <div id="expense-savings-log"></div>
-          </div>
-
-
-        </div>
-
-        <div class="expense-panel" data-panel="categories" style="display:none;">
-          <div class="expense-section-title">Categories</div>
-          <div class="expense-sub-line" style="margin:0 0 14px;">Keep it short for easy picking.</div>
-          <div class="expense-card" id="expense-category-list"></div>
-
-          <div class="expense-card expense-add-category-card">
-            <div class="expense-section-title">Add new category</div>
-            <button class="pill-btn" id="expense-new-category-btn">+ New category</button>
-          </div>
         </div>
 
       </div>
@@ -1542,7 +1510,7 @@
       <div id="expense-cat-budget-label" class="expense-sub-line" style="font-weight:700;"></div>
       <select id="expense-cat-budget-select" class="expense-modal-select"></select>
       <div id="expense-cat-budget-source-wrap">
-        <div class="expense-field-caption">From source</div>
+        <div class="expense-field-caption">Level</div>
         <select id="expense-cat-budget-source" class="expense-modal-select"></select>
       </div>
       <div class="expense-field-caption">Amount</div>
@@ -1681,8 +1649,8 @@
   <script src="/gas-bridge.js?v=78"></script>
   <script src="/converter.js?v=78"></script>
   <script src="/deco.js?v=78"></script>
-  <script src="/app.js?v=84"></script>
-  <script src="/funds.js?v=3"></script>
+  <script src="/app.js?v=85"></script>
+  <script src="/funds.js?v=4"></script>
   <script src="/work.js?v=82"></script>
   <script src="/posts.js?v=78"></script>
   <script src="/calendar.js?v=78"></script>

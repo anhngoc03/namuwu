@@ -853,7 +853,12 @@ async function deleteExpenseIncomeEntry(env, [id, period]) {
 /* ---- Budget (có cờ repeat) ---- */
 
 // walletId: the source the amount was taken from (null = typed in)
-async function setExpenseCategoryBudget(env, [period, categoryId, amount, repeat, walletId]) {
+async function setExpenseCategoryBudget(env, [period, categoryId, amount, repeat, walletId, fundId]) {
+  if (fundId !== undefined) {   // Money › Budget: the Level this budget belongs to ('' = none)
+    var fc = await fundsGet_(env);
+    if (fundId) fc.catLevels[categoryId] = String(fundId); else delete fc.catLevels[categoryId];
+    await fundsPut_(env, fc);
+  }
   await sb(env, 'expense_category_budget', {
     method: 'POST',
     body: JSON.stringify([{ period: period, category_id: categoryId, amount: amount, repeat_monthly: !!repeat, wallet_id: expenseWalletIdOrNull_(walletId) }]),
@@ -1105,6 +1110,11 @@ function fundsClean_(v) {
   const order = { source: 0, emergency: 1, fixed: 2, personal: 3, other: 4 };
   out.funds.sort(function (a, b) { return order[a.kind] - order[b.kind]; });
   if (v.closed && typeof v.closed === 'object') Object.keys(v.closed).forEach(function (k) { if (/^\d{4}-\d{2}$/.test(k)) out.closed[k] = String(v.closed[k]).slice(0, 30); });
+  // which Level each budget (category) belongs to: { categoryId: fundId }
+  out.catLevels = {};
+  if (v.catLevels && typeof v.catLevels === 'object') Object.keys(v.catLevels).forEach(function (k) {
+    if (/^\d+$/.test(k) && out.funds.some(function (f) { return f.id === v.catLevels[k]; })) out.catLevels[k] = v.catLevels[k];
+  });
   return out;
 }
 async function fundsGet_(env) {
@@ -1211,6 +1221,7 @@ async function saveMoneyFunds(env, [cfg, period]) {
   (cfg.funds || []).forEach(function (f) { f.wallets = (f.wallets || []).filter(function (w) { return ids[Number(w)]; }); });
   const old = await fundsGet_(env);
   cfg.closed = old.closed;
+  cfg.catLevels = old.catLevels;
   await fundsPut_(env, cfg);
   return getExpenseData(env, [period]);
 }
