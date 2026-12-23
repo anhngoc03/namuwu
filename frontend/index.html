@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=80">
+  <link rel="stylesheet" href="/style.css?v=81">
   <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=78"></script>
 </head>
@@ -970,32 +970,32 @@
         <h3>Cách chấm điểm</h3>
         <button id="wt-help-close" class="modal-close">✕</button>
       </div>
-      <p class="wt-help-lead"><b>Điểm = Độ gấp × Tác động</b> (1–25). Việc điểm cao lên đầu; bằng điểm thì việc hạn sớm hơn lên trước. Độ gấp tự đổi theo ngày, nên thứ tự tự cập nhật mỗi ngày.</p>
-      <div class="wt-help-cap">Độ gấp (tự tính từ hạn chót)</div>
-      <table class="wt-help-table">
-        <tr><th>Điểm</th><th>Còn bao lâu tới hạn</th></tr>
-        <tr><td>5</td><td>Quá hạn hoặc hạn hôm nay</td></tr>
-        <tr><td>4</td><td>Còn 1–2 ngày</td></tr>
-        <tr><td>3</td><td>Còn 3–7 ngày</td></tr>
-        <tr><td>2</td><td>Còn 8–14 ngày</td></tr>
-        <tr><td>1</td><td>Còn trên 14 ngày, hoặc không đặt hạn</td></tr>
+      <p class="wt-help-lead"><b>Điểm = Gấp × Tác động</b> (1–25). Gấp tự tính theo số ngày còn lại tới hạn, tác động bạn chọn khi thêm việc. Việc điểm cao lên đầu; bằng điểm thì việc hạn sớm hơn lên trước.</p>
+      <div class="wt-help-cap">Bảng điểm</div>
+      <div class="wt-matrix-wrap">
+      <table class="wt-matrix">
+        <tr><th class="wt-mx-corner" rowspan="2">Tác động ↓<br>Gấp →</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+        <tr><th class="wt-mx-sub">&gt;14 ngày<br>hoặc không hạn</th><th class="wt-mx-sub">8–14 ngày</th><th class="wt-mx-sub">3–7 ngày</th><th class="wt-mx-sub">1–2 ngày</th><th class="wt-mx-sub">Hôm nay<br>hoặc quá hạn</th></tr>
+        <tr><th class="wt-mx-row"><b>5</b> Rất lớn</th><td class="b-fit">5</td><td class="b-plan">10</td><td class="b-now">15</td><td class="b-now">20</td><td class="b-now">25</td></tr>
+        <tr><th class="wt-mx-row"><b>4</b> Lớn</th><td class="b-fit">4</td><td class="b-plan">8</td><td class="b-plan">12</td><td class="b-now">16</td><td class="b-now">20</td></tr>
+        <tr><th class="wt-mx-row"><b>3</b> Vừa</th><td class="b-later">3</td><td class="b-fit">6</td><td class="b-plan">9</td><td class="b-plan">12</td><td class="b-now">15</td></tr>
+        <tr><th class="wt-mx-row"><b>2</b> Nhỏ</th><td class="b-later">2</td><td class="b-fit">4</td><td class="b-fit">6</td><td class="b-plan">8</td><td class="b-plan">10</td></tr>
+        <tr><th class="wt-mx-row"><b>1</b> Rất nhỏ</th><td class="b-later">1</td><td class="b-later">2</td><td class="b-later">3</td><td class="b-fit">4</td><td class="b-fit">5</td></tr>
       </table>
-      <div class="wt-help-cap">Tác động (bạn tự chọn khi thêm việc)</div>
+      </div>
+      <div class="wt-mx-legend">
+        <span><i class="b-now"></i>15–25 Làm ngay</span>
+        <span><i class="b-plan"></i>8–14 Lên lịch sớm</span>
+        <span><i class="b-fit"></i>4–7 Xen lúc trống</span>
+        <span><i class="b-later"></i>1–3 Để sau</span>
+      </div>
+      <div class="wt-help-cap">Chọn mức tác động</div>
       <table class="wt-help-table">
-        <tr><th>Điểm</th><th>Mức</th><th>Khi nào chọn</th></tr>
-        <tr><td>5</td><td>Rất lớn</td><td>Lãnh đạo/đơn vị ngoài chờ, trễ là hỏng việc lớn hoặc bị kiểm tra</td></tr>
-        <tr><td>4</td><td>Lớn</td><td>Ảnh hưởng cả phòng/nhiều người, khó làm lại</td></tr>
-        <tr><td>3</td><td>Vừa</td><td>Ảnh hưởng vài người hoặc việc chung của nhóm</td></tr>
-        <tr><td>2</td><td>Nhỏ</td><td>Chủ yếu ảnh hưởng mình, dễ bù lại</td></tr>
-        <tr><td>1</td><td>Rất nhỏ</td><td>Làm lúc rảnh cũng được</td></tr>
-      </table>
-      <div class="wt-help-cap">Đọc điểm</div>
-      <table class="wt-help-table">
-        <tr><th>Điểm</th><th>Nghĩa</th></tr>
-        <tr><td><span class="wt-score b-now">15–25</span></td><td>Làm ngay</td></tr>
-        <tr><td><span class="wt-score b-plan">8–14</span></td><td>Lên lịch làm sớm</td></tr>
-        <tr><td><span class="wt-score b-fit">4–7</span></td><td>Xen vào lúc trống</td></tr>
-        <tr><td><span class="wt-score b-later">1–3</span></td><td>Để sau</td></tr>
+        <tr><td>5 Rất lớn</td><td>Lãnh đạo/đơn vị ngoài chờ, trễ là hỏng việc lớn hoặc bị kiểm tra</td></tr>
+        <tr><td>4 Lớn</td><td>Ảnh hưởng cả phòng/nhiều người, khó làm lại</td></tr>
+        <tr><td>3 Vừa</td><td>Ảnh hưởng vài người hoặc việc chung của nhóm</td></tr>
+        <tr><td>2 Nhỏ</td><td>Chủ yếu ảnh hưởng mình, dễ bù lại</td></tr>
+        <tr><td>1 Rất nhỏ</td><td>Làm lúc rảnh cũng được</td></tr>
       </table>
       <p class="wt-help-note">Việc đã tích xong bị gạch, xuống cuối danh sách và tự xoá sau 3 ngày.</p>
     </div>
