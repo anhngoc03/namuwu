@@ -229,6 +229,7 @@
     document.querySelectorAll('.nm-only-in').forEach(function (el) { el.hidden = !on; });
     if (!on) $('village-settings-modal').classList.remove('active');
     loadLeft();
+    if (typeof loadHomeData === 'function') loadHomeData();   // the to-do list follows login / logout
   }
   window.homeRefresh = homeRefresh;
   window.homeShown = function () { homeRefresh(); };

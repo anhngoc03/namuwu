@@ -474,8 +474,7 @@ var currentHomeSection_ = 'home';
 function showHomeSection(section) {
   currentHomeSection_ = 'home';
   renderHomeGreeting();
-  loadHomeData();
-  if (typeof homeShown === 'function') homeShown();
+  if (typeof homeShown === 'function') homeShown();   // home.js → homeRefresh → loadHomeData
   setNavActive('home');
   setPath_(SECTION_PATHS_.home);
 }
@@ -3427,7 +3426,10 @@ function yakultStreak_(list) {
   return n;
 }
 
+// Home "TO DO LIST" = the Work to-do list (work.js), shown once logged in.
+// The old home_todos list below is no longer drawn.
 function loadHomeData() {
+  if (typeof wtHomeLoad === 'function') { wtHomeLoad(); return; }
   google.script.run
     .withSuccessHandler(function (list) {
       homeData = list;
@@ -4358,8 +4360,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!personalUnlocked && /^\/personal\//.test(location.pathname)) goHome('personal');
   };
 
-  document.getElementById('home-add-btn').onclick = homeOpenAdd;
-  document.getElementById('home-reset-btn').onclick = function () { document.getElementById('home-reset-modal').classList.add('active'); };
+  document.getElementById('home-add-btn').onclick = function () { requirePersonal(wtHomeAdd); };
   document.getElementById('home-reset-nope').onclick = function () { document.getElementById('home-reset-modal').classList.remove('active'); };
   document.getElementById('home-reset-yah').onclick = homeConfirmReset;
 

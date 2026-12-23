@@ -6,25 +6,33 @@
  *   by score. Ticking a to-do strikes it through and moves it to the bottom;
  *   ticked to-dos are removed by the server 3 days later. The "?" button shows
  *   the scoring table. Rows, checkbox, strike-through, confetti and coins are the
- *   same as the Home to-do list (app.js / style.css .todo-*).
+ *   same as the Home to-do list styles (style.css .todo-*).
+ *   The Home page "TO DO LIST" shows these same to-dos (all groups) once logged in.
  *   A group with "Has Posts" also gets a Posts tab (posts.js reads workTab / workJob).
  * Server side: functions/api.js (getWorkData, saveWorkTodo, setWorkTaskStatus,
  * deleteWorkTask, clearOldWorkTasks, saveWorkGroup, deleteWorkGroup).
  * Tables: supabase/work.sql + supabase/work_todo.sql (adds work_tasks.impact).
  * ------------------------------------------------------------------ */
 var workData = { groups: [], tasks: [], ready: true, today: '', now: '' };
+var workLoaded_ = false;
 var workTab = 'list';                 // 'list' | 'posts'  (posts.js checks this)
 var workJob = '';                     // picked group id ('' = all)  (posts.js reads this)
 try { workJob = localStorage.getItem('henlo_work_job') || ''; } catch (e) {}
 var workEditingGroupId = null;
 
-var wtEditing = null;                 // null | 'new' | task id being edited
-var wtDraftImpact = 3;
+// The same list is drawn in two places: the Work page and the Home page.
+var WT_CTX = {
+  work: { box: 'wt-list', job: function () { return workJob; }, editing: null, impact: 3 },
+  home: { box: 'home-todo-list', job: function () { return ''; }, editing: null, impact: 3 }
+};
 var wtSaving_ = false;
 var wtPending_ = 0;                   // tick requests still waiting for the server
 var wtMoveTimer_ = null;
 var WT_DONE_KEEP_MS = 3 * 24 * 3600 * 1000;
 var WT_IMPACT_NAMES = { 1: 'Rất nhỏ', 2: 'Nhỏ', 3: 'Vừa', 4: 'Lớn', 5: 'Rất lớn' };
+
+function wtUnlocked_() { return typeof personalUnlocked === 'undefined' || personalUnlocked; }
+function wtWorkOpen_() { var v = document.getElementById('work-view'); return !!v && v.style.display === 'block'; }
 
 /* ---------- loading ---------- */
 function openWork() {
@@ -52,18 +60,44 @@ function workRun_(fn) {     // google.script.run with the standard handlers
     .withSuccessHandler(function (d) { hideLoading(); wtSaving_ = false; workApply(d, false); })
     .withFailureHandler(workFail_)[fn];
 }
+// New data → redraw the Work page (fresh after opening it) and the Home list.
 function workApply(d, fresh) {
   workData = d || workData;
+  workLoaded_ = true;
   if (workJob && !workJobGroup()) workSetJob_('');
   wtRenderSide_();
   wtRenderHead_();
   if (workTab === 'posts') { if (typeof postsShow === 'function') postsShow(); }
-  else wtRender(fresh ? 'fresh' : 'flip');
+  else wtRender(WT_CTX.work, fresh ? 'fresh' : 'flip');
+  wtRender(WT_CTX.home, 'flip');
 }
 function workJobGroup() { return workData.groups.find(function (g) { return String(g.id) === String(workJob); }) || null; }
 function workSetJob_(id) {
   workJob = id ? String(id) : '';
   try { localStorage.setItem('henlo_work_job', workJob); } catch (e) {}
+}
+
+/* ---------- Home page list (called from app.js / home.js) ---------- */
+function wtHomeLoad(then) {
+  WT_CTX.home.editing = null;
+  if (!wtUnlocked_()) { wtRender(WT_CTX.home, 'fresh'); return; }
+  google.script.run
+    .withSuccessHandler(function (d) {
+      workData = d || workData;
+      workLoaded_ = true;
+      wtRender(WT_CTX.home, 'fresh');
+      if (then) then();
+    })
+    .withFailureHandler(function (err) {
+      var box = document.getElementById('home-todo-list');
+      if (box) box.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>Chưa tải được việc, thử lại sau nhé</div>';
+      if (!/Unauthorized/.test((err && err.message) || '')) toast('Error: ' + ((err && err.message) || err));
+    })
+    .getWorkData();
+}
+function wtHomeAdd() {
+  if (!workLoaded_) { wtHomeLoad(function () { wtOpenAdd(WT_CTX.home); }); return; }
+  wtOpenAdd(WT_CTX.home);
 }
 
 /* ---------- scoring ---------- */
@@ -86,13 +120,13 @@ function wtBand_(s) { return s >= 15 ? 'b-now' : s >= 8 ? 'b-plan' : s >= 4 ? 'b
 function wtIsDone_(t) { return t.status === 'done'; }
 function wtFind_(id) { return workData.tasks.find(function (x) { return String(x.id) === String(id); }) || null; }
 
-// To-dos of the picked group, open ones by score, ticked ones at the bottom
+// To-dos of a group ('' = all), open ones by score, ticked ones at the bottom
 // (the one ticked last is the lowest). Old-Work rows (no impact) aren't shown.
-function wtTasks_() {
+function wtTasks_(job) {
   var now = Date.now();
   var list = workData.tasks.filter(function (t) {
     if (t.impact === null || t.impact === undefined) return false;
-    if (workJob && String(t.groupId) !== workJob) return false;
+    if (job && String(t.groupId) !== job) return false;
     if (wtIsDone_(t) && t.doneAt && now - Date.parse(t.doneAt) > WT_DONE_KEEP_MS) return false;
     return true;
   });
@@ -131,9 +165,10 @@ function wtGroupName_(id) {
   return g ? g.name : '';
 }
 
-/* ---------- left: groups ---------- */
+/* ---------- Work page, left: groups ---------- */
 function wtRenderSide_() {
   var box = document.getElementById('wt-groups');
+  if (!box) return;
   box.innerHTML = '';
   var openCount = function (gid) {
     return workData.tasks.filter(function (t) {
@@ -150,12 +185,12 @@ function wtRenderSide_() {
     b.onclick = function (e) {
       if (e.target.closest('.wt-group-edit')) { workOpenGroup(g); return; }
       if (String(id) === workJob) return;
-      wtEditing = null;
+      WT_CTX.work.editing = null;
       workSetJob_(id);
       wtRenderSide_();
       wtRenderHead_();
       if (workTab === 'posts') { if (typeof postsShow === 'function') postsShow(); }
-      else wtRender('fresh');
+      else wtRender(WT_CTX.work, 'fresh');
     };
     box.appendChild(b);
   };
@@ -163,7 +198,7 @@ function wtRenderSide_() {
   workData.groups.forEach(function (g) { row(g.name, g.id, g); });
 }
 
-/* ---------- right: header, tabs, setup notes ---------- */
+/* ---------- Work page, right: header, tabs, setup notes ---------- */
 function wtRenderHead_() {
   var g = workJobGroup();
   document.getElementById('wt-title').textContent = g ? g.name.toUpperCase() : 'TO DO LIST';
@@ -205,33 +240,33 @@ function workSetTab(tab) {
   });
   document.getElementById('wt-add-btn').style.display = tab === 'posts' ? 'none' : '';
   if (tab === 'posts') { if (typeof postsShow === 'function') postsShow(); }
-  else { wtEditing = null; wtRender('fresh'); }
+  else { WT_CTX.work.editing = null; wtRender(WT_CTX.work, 'fresh'); }
 }
 
-/* ---------- right: the list ----------
- * 'fresh' rebuilds every row (each one plays the Home list's entrance animation);
+/* ---------- the list (Work page or Home) ----------
+ * 'fresh' rebuilds every row (each one plays the to-do entrance animation);
  * 'flip' keeps the rows already on screen, updates what changed, adds/removes rows
  * and slides the moved ones to their new place. */
-function wtRowSig_(t, editing) {
-  return editing ? 'edit' : [t.title, t.due, t.impact, t.groupId, t.status, wtUrgency(t), workJob ? 1 : 0].join('|');
+function wtRowSig_(ctx, t, editing) {
+  return editing ? 'edit' : [t.title, t.due, t.impact, t.groupId, t.status, wtUrgency(t), ctx.job() ? 1 : 0, wtGroupName_(t.groupId)].join('|');
 }
-function wtBuildRow_(t, editing) {
+function wtBuildRow_(ctx, t, editing) {
   var el = document.createElement('div');
   // once its entrance has played, a row never replays it when it is moved
   el.addEventListener('animationend', function () { el.classList.add('wt-settled'); });
-  wtFillRow_(el, t, editing);
+  wtFillRow_(ctx, el, t, editing);
   return el;
 }
-function wtFillRow_(el, t, editing) {
+function wtFillRow_(ctx, el, t, editing) {
   var isDone = t && wtIsDone_(t);
   el.className = 'todo-item wt-item' + (isDone ? ' checked' : '') + (editing ? ' editing' : '') +
     (el.classList.contains('wt-settled') ? ' wt-settled' : '');
   el.dataset.key = t ? String(t.id) : 'new';
-  el.dataset.sig = t ? wtRowSig_(t, editing) : 'edit';
-  if (editing) { wtFillEditRow_(el, t); return; }
+  el.dataset.sig = t ? wtRowSig_(ctx, t, editing) : 'edit';
+  if (editing) { wtFillEditRow_(ctx, el, t); return; }
   var s = wtScore(t), u = wtUrgency(t), dl = wtDaysLeft_(t.due);
   var meta = [];
-  if (!workJob && t.groupId && wtGroupName_(t.groupId)) meta.push('<span class="wt-chip">' + icdEscape(wtGroupName_(t.groupId)) + '</span>');
+  if (!ctx.job() && t.groupId && wtGroupName_(t.groupId)) meta.push('<span class="wt-chip">' + icdEscape(wtGroupName_(t.groupId)) + '</span>');
   if (!isDone) meta.push('<span class="wt-when' + (dl !== null && dl < 0 ? ' over' : '') + '">' + wtDueText_(t) + '</span>');
   el.innerHTML =
     '<div class="todo-check' + (isDone ? ' checked' : '') + '" title="Đánh dấu hoàn thành"></div>' +
@@ -241,14 +276,14 @@ function wtFillRow_(el, t, editing) {
     '<span class="wt-score ' + wtBand_(s) + '" title="Gấp ' + u + ' × Tác động ' + t.impact + '">' + s + '</span>' +
     '<button class="todo-edit-btn acc-edit-icon-btn" title="Edit">✎</button>';
   var id = t.id;
-  el.querySelector('.todo-check').onclick = function () { wtToggle(id, el); };
-  el.querySelector('.todo-edit-btn').onclick = function () { wtOpenEdit(id); };
+  el.querySelector('.todo-check').onclick = function () { wtToggle(ctx, id, el); };
+  el.querySelector('.todo-edit-btn').onclick = function () { wtOpenEdit(ctx, id); };
 }
-function wtFillEditRow_(el, t) {
-  wtDraftImpact = t ? t.impact : (wtDraftImpact || 3);
+function wtFillEditRow_(ctx, el, t) {
+  ctx.impact = t ? t.impact : (ctx.impact || 3);
   var gOpts = '';
   if (workData.groups.length) {
-    var cur = t ? String(t.groupId || '') : workJob;
+    var cur = t ? String(t.groupId || '') : ctx.job();
     gOpts = '<select class="wt-group-input" title="Nhóm"><option value="">Không nhóm</option>' +
       workData.groups.map(function (g) {
         return '<option value="' + g.id + '"' + (String(g.id) === cur ? ' selected' : '') + '>' + icdEscape(g.name) + '</option>';
@@ -272,38 +307,44 @@ function wtFillEditRow_(el, t) {
   el.querySelector('.todo-deadline-input').value = t ? t.due : '';
   var paint = function () {
     el.querySelectorAll('.wt-impact-pick button').forEach(function (b) {
-      b.classList.toggle('active', Number(b.dataset.i) === wtDraftImpact);
+      b.classList.toggle('active', Number(b.dataset.i) === ctx.impact);
     });
-    el.querySelector('.wt-impact-name').textContent = WT_IMPACT_NAMES[wtDraftImpact];
+    el.querySelector('.wt-impact-name').textContent = WT_IMPACT_NAMES[ctx.impact];
   };
   el.querySelectorAll('.wt-impact-pick button').forEach(function (b) {
-    b.onclick = function () { wtDraftImpact = Number(b.dataset.i); paint(); buzz(6); };
+    b.onclick = function () { ctx.impact = Number(b.dataset.i); paint(); buzz(6); };
   });
   paint();
-  el.querySelector('.todo-save-btn').onclick = function () { wtSave(t ? t.id : null); };
-  el.querySelector('.wt-x-btn').onclick = wtCancelEdit;
+  el.querySelector('.todo-save-btn').onclick = function () { wtSave(ctx, t ? t.id : null); };
+  el.querySelector('.wt-x-btn').onclick = function () { wtCancelEdit(ctx); };
   var del = el.querySelector('.wt-del-btn');
   if (del) del.onclick = function () {
     var id = t.id;
-    expenseConfirm('Xoá việc này?', function () { wtEditing = null; workRun_('deleteWorkTask')(id); });
+    expenseConfirm('Xoá việc này?', function () { ctx.editing = null; workRun_('deleteWorkTask')(id); });
   };
 }
 
-function wtRender(mode) {
-  var box = document.getElementById('wt-list');
+function wtRender(ctx, mode) {
+  var box = document.getElementById(ctx.box);
   if (!box) return;
-  var parts = wtTasks_();
+  if (ctx === WT_CTX.home && !wtUnlocked_()) {
+    box.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>Đăng nhập để xem việc cần làm ✿</div>';
+    return;
+  }
+  if (ctx === WT_CTX.home && !workLoaded_) return;
+  var parts = wtTasks_(ctx.job());
   var order = [];   // rows in screen order, plus the "done" divider
-  if (wtEditing === 'new') order.push({ key: 'new', t: null, editing: true });
-  parts.open.forEach(function (t) { order.push({ key: String(t.id), t: t, editing: String(wtEditing) === String(t.id) }); });
+  if (ctx.editing === 'new') order.push({ key: 'new', t: null, editing: true });
+  parts.open.forEach(function (t) { order.push({ key: String(t.id), t: t, editing: String(ctx.editing) === String(t.id) }); });
   if (parts.done.length) {
     order.push({ key: 'divider' });
-    parts.done.forEach(function (t) { order.push({ key: String(t.id), t: t, editing: String(wtEditing) === String(t.id) }); });
+    parts.done.forEach(function (t) { order.push({ key: String(t.id), t: t, editing: String(ctx.editing) === String(t.id) }); });
   }
 
   if (!order.length) {
-    box.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>' +
-      (workData.ready ? 'Chưa có việc nào cả, thêm mới thôi!' : 'Làm xong bước ở trên là thêm việc được ngay ✿') + '</div>';
+    var msg = workData.ready ? 'Chưa có việc nào cả, thêm mới thôi!'
+      : (ctx === WT_CTX.home ? 'Mở Work để bật to-do list mới ✿' : 'Làm xong bước ở trên là thêm việc được ngay ✿');
+    box.innerHTML = '<div class="empty-state"><span class="empty-icon">✿</span>' + msg + '</div>';
     return;
   }
   if (mode === 'fresh' || box.querySelector('.empty-state')) box.innerHTML = '';
@@ -326,9 +367,9 @@ function wtRender(mode) {
         el.textContent = 'Đã xong · tự xoá sau 3 ngày';
       }
     } else if (!el) {
-      el = wtBuildRow_(o.t, o.editing);
-    } else if (el.dataset.sig !== (o.t ? wtRowSig_(o.t, o.editing) : 'edit')) {
-      wtFillRow_(el, o.t, o.editing);
+      el = wtBuildRow_(ctx, o.t, o.editing);
+    } else if (el.dataset.sig !== (o.t ? wtRowSig_(ctx, o.t, o.editing) : 'edit')) {
+      wtFillRow_(ctx, el, o.t, o.editing);
     }
     keep[o.key] = true;
     if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
@@ -352,23 +393,28 @@ function wtRender(mode) {
     });
   }
 }
+function wtRenderLists_() {
+  wtRender(WT_CTX.work, 'flip');
+  wtRender(WT_CTX.home, 'flip');
+  wtRenderSide_();
+}
 
 /* ---------- tick ---------- */
-function wtToggle(id, el) {
-  if (wtEditing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
+function wtToggle(ctx, id, el) {
+  if (ctx.editing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
   var t = wtFind_(id);
   if (!t) return;
   var next = !wtIsDone_(t);
   var prevDoneAt = t.doneAt;
   t.status = next ? 'done' : 'todo';
   t.doneAt = next ? new Date().toISOString() : null;
-  // same as the Home list: only this row flips in place (strike-through + tick animate)
+  // only this row flips in place first (strike-through + tick animate)
   el.classList.toggle('checked', next);
   var box = el.querySelector('.todo-check');
   if (box) box.classList.toggle('checked', next);
 
   if (next) {
-    var left = wtTasks_().open.length;
+    var left = wtTasks_(ctx.job()).open.length;
     var r = box ? box.getBoundingClientRect() : null;
     if (window.NamuCoins) NamuCoins.reward('work:' + t.id);
     if (!left) confetti(null, null, 70);
@@ -376,51 +422,53 @@ function wtToggle(id, el) {
   }
   // let the strike-through finish, then slide the row to its new place
   clearTimeout(wtMoveTimer_);
-  wtMoveTimer_ = setTimeout(function () { wtRender('flip'); wtRenderSide_(); }, 650);
+  wtMoveTimer_ = setTimeout(wtRenderLists_, 650);
 
   wtPending_++;
   google.script.run
     .withSuccessHandler(function (d) {
       wtPending_--;
-      if (wtPending_ !== 0 || wtEditing !== null || !d || !d.tasks) return;
+      if (wtPending_ !== 0 || WT_CTX.work.editing !== null || WT_CTX.home.editing !== null || !d || !d.tasks) return;
       workData = d;
       clearTimeout(wtMoveTimer_);
-      wtMoveTimer_ = setTimeout(function () { wtRender('flip'); wtRenderSide_(); }, 250);
+      wtMoveTimer_ = setTimeout(wtRenderLists_, 250);
     })
     .withFailureHandler(function (err) {
       wtPending_--;
       t.status = next ? 'todo' : 'done';
       t.doneAt = prevDoneAt;
-      wtRender('flip');
+      wtRenderLists_();
       toast('Error: ' + ((err && err.message) || err));
     })
     .setWorkTaskStatus(t.id, t.status);
 }
 
 /* ---------- add / edit ---------- */
-function wtOpenAdd() {
-  if (!workData.ready) { toast('Làm bước ở trên trước đã ✿'); return; }
-  if (wtEditing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
-  wtEditing = 'new';
-  wtDraftImpact = 3;
-  wtRender('flip');
-  var input = document.querySelector('#wt-list .todo-item.editing .todo-content-input');
+function wtFocusEdit_(ctx) {
+  var input = document.querySelector('#' + ctx.box + ' .todo-item.editing .todo-content-input');
   if (input) input.focus();
 }
-function wtOpenEdit(id) {
-  if (wtEditing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
-  wtEditing = id;
-  wtRender('flip');
-  var input = document.querySelector('#wt-list .todo-item.editing .todo-content-input');
-  if (input) input.focus();
+function wtOpenAdd(ctx) {
+  if (!workData.ready) { toast(ctx === WT_CTX.home ? 'Mở Work để bật to-do list mới trước đã ✿' : 'Làm bước ở trên trước đã ✿'); return; }
+  if (ctx.editing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
+  ctx.editing = 'new';
+  ctx.impact = 3;
+  wtRender(ctx, 'flip');
+  wtFocusEdit_(ctx);
 }
-function wtCancelEdit() {
-  wtEditing = null;
-  wtRender('flip');
+function wtOpenEdit(ctx, id) {
+  if (ctx.editing !== null) { toast('Lưu dòng đang sửa trước đã ✿'); return; }
+  ctx.editing = id;
+  wtRender(ctx, 'flip');
+  wtFocusEdit_(ctx);
 }
-function wtSave(id) {
+function wtCancelEdit(ctx) {
+  ctx.editing = null;
+  wtRender(ctx, 'flip');
+}
+function wtSave(ctx, id) {
   if (wtSaving_) return;     // Enter (enter-confirm.js) and the button can both fire
-  var el = document.querySelector('#wt-list .todo-item.editing');
+  var el = document.querySelector('#' + ctx.box + ' .todo-item.editing');
   if (!el) return;
   var title = el.querySelector('.todo-content-input').value.trim();
   if (!title) { toast('Nhập nội dung việc cần làm đã ✿'); return; }
@@ -430,11 +478,11 @@ function wtSave(id) {
     id: id || null,
     title: title,
     due: el.querySelector('.todo-deadline-input').value,
-    impact: wtDraftImpact,
-    groupId: gSel ? (gSel.value || null) : (t ? t.groupId : (workJob || null))
+    impact: ctx.impact,
+    groupId: gSel ? (gSel.value || null) : (t ? t.groupId : (ctx.job() || null))
   };
   wtSaving_ = true;
-  wtEditing = null;
+  ctx.editing = null;
   workRun_('saveWorkTodo')(item);
 }
 
@@ -467,7 +515,7 @@ function workDeleteGroup() {
 
 /* ---------- wiring ---------- */
 document.addEventListener('DOMContentLoaded', function () {
-  document.getElementById('wt-add-btn').onclick = wtOpenAdd;
+  document.getElementById('wt-add-btn').onclick = function () { wtOpenAdd(WT_CTX.work); };
   document.getElementById('wt-group-add').onclick = function () { workOpenGroup(null); };
   document.querySelectorAll('.wt-tab').forEach(function (b) { b.onclick = function () { workSetTab(b.dataset.wtab); }; });
   document.getElementById('wt-help-btn').onclick = function () { document.getElementById('wt-help-modal').classList.add('active'); };
@@ -483,8 +531,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // the scores depend on today's date: reload when the page comes back on a new day
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
-    var v = document.getElementById('work-view');
-    if (v && v.style.display === 'block' && workData.today && workData.today !== expenseTodayStr()) workLoad();
+    if (document.visibilityState !== 'visible' || !workData.today || workData.today === expenseTodayStr()) return;
+    if (wtWorkOpen_()) workLoad(); else wtHomeLoad();
   });
 });
