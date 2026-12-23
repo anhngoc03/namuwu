@@ -2784,3 +2784,5 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
   .home-split > .home-money{ height:auto; }
   .home-split > #home-todo-panel{ height:440px; }
 }
+/* Home to-do: no score number and no impact tag (the Work page keeps both) */
+#home-todo-list .wt-score, #home-todo-list .wt-big{ display:none; }
