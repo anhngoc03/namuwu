@@ -452,7 +452,7 @@
       '<div class="expense-field-caption">Into account</div><select class="expense-modal-select" id="fsal-wallet">' + walletOptions(src, src.wallets[0]) + '</select>' +
       '<div class="expense-field-caption">Date</div><input type="date" id="fsal-date" value="' + defDate() + '">' +
       '<div class="expense-field-caption">Note</div><input type="text" id="fsal-note" class="funds-text" maxlength="80" placeholder="Salary ' + Number((defDate()).slice(5, 7)) + '">' +
-      '<div class="expense-field-caption">Chia</div><div class="funds-split">' + rows + '</div>' +
+      '<div class="expense-field-caption">Split</div><div class="funds-split">' + rows + '</div>' +
       '<div class="funds-split-left money" id="fsal-left"></div>';
     var body = modal('+ Income', html, function () {
       var amount = amt('fsal-amount');
