@@ -11,24 +11,43 @@
  */
 import * as THREE from './three.module.min.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
-import { A, B, C, pigMesh, frontPoint } from './pigshape.js?v=1';
+import { A, B, C, pigMesh, frontPoint } from './pigshape.js?v=2';
 
 let renderer = null, scene, camera, pig, coins = null, coinRatio = -1, checked = false, shaderFailed = false;
 const COIN_R = 0.22, COIN_T = 0.055;   // coin Ø 15 mm against a ~115 mm body
 
 /* ---------- the glass: vertex colours carry the pink parts; edges grow more solid (fresnel) ---------- */
+const LINE = new THREE.Color(0x3f4d68);   // the blueprint's dark blue-grey line
 function glassMat(side) {
+  const front = side === THREE.FrontSide;
   const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true, transparent: true, depthWrite: false, side: side,
-    roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04,
-    envMapIntensity: side === THREE.BackSide ? 0.5 : 1.5, specularIntensity: 1, ior: 1.5
+    roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
+    envMapIntensity: front ? 1.9 : 0.6, specularIntensity: 1, ior: 1.5
   });
+  if (front) {   // the outside marks the pig's outline in stencil, so the outer line is drawn only around it
+    m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp;
+  }
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
-      '{ float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);\n' +
-      '  diffuseColor.a = clamp(diffuseColor.a + fres * 0.62 * (1.0 - diffuseColor.a), 0.0, 1.0);\n' +
-      '  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.86, 0.9, 0.97), fres * (1.0 - vColor.a) * 0.6); }\n' +
-      '#include <opaque_fragment>');
+    sh.uniforms.uLine = { value: LINE };
+    sh.fragmentShader = 'uniform vec3 uLine;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+      '{ float ndv = abs(dot(normalize(normal), normalize(vViewPosition)));\n' +
+      '  float fres = pow(1.0 - ndv, 2.2);\n' +
+      '  diffuseColor.a = clamp(diffuseColor.a + fres * 0.5 * (1.0 - diffuseColor.a), 0.0, 1.0);\n' +
+      (front
+        ? '  float line = smoothstep(0.3, 0.13, ndv);\n  outgoingLight = mix(outgoingLight, uLine, line * 0.9);\n  diffuseColor.a = max(diffuseColor.a, line * 0.92);\n'
+        : '  outgoingLight = mix(outgoingLight, uLine, fres * 0.35);\n') +
+      '}\n#include <opaque_fragment>');
+  };
+  return m;
+}
+// the outer outline: the shell pushed out a little, drawn from behind and only outside the pig (stencil)
+function outlineMat() {
+  const m = new THREE.MeshBasicMaterial({ color: LINE, side: THREE.BackSide, transparent: true, opacity: 1, depthWrite: false });
+  m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc;
+  m.stencilFail = THREE.KeepStencilOp; m.stencilZFail = THREE.KeepStencilOp; m.stencilZPass = THREE.KeepStencilOp;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * 0.034;');
   };
   return m;
 }
@@ -56,8 +75,9 @@ function buildCoins(ratio) {
   if (!(ratio > 0)) return;
   if (!coinGeo) {
     coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_T, 32);
-    const face = new THREE.MeshStandardMaterial({ map: starTexture(), metalness: 0.45, roughness: 0.35 });
-    coinMats = [new THREE.MeshStandardMaterial({ color: 0xdf9f22, metalness: 0.8, roughness: 0.3 }), face, face];
+    const tex = starTexture();
+    const face = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.28, metalness: 0.3, roughness: 0.32 });
+    coinMats = [new THREE.MeshStandardMaterial({ color: 0xf2b21e, emissive: 0x6b4300, emissiveIntensity: 0.5, metalness: 0.55, roughness: 0.28 }), face, face];
   }
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const top = -B + 2 * B * ratio * 0.8, list = [];
@@ -90,7 +110,8 @@ function build() {
   // the inside of the shell first, then the outside, so the glass layers over the coins in the right order
   const back = new THREE.Mesh(geo, glassMat(THREE.BackSide)); back.renderOrder = 1;
   const front = new THREE.Mesh(geo, glassMat(THREE.FrontSide)); front.renderOrder = 2;
-  pig.add(back, front);
+  const line = new THREE.Mesh(geo, outlineMat()); line.renderOrder = 3;
+  pig.add(back, front, line);
 
   // eyes: small glossy black beads set into the face, with a white glint
   const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0x1b1517, roughness: 0.12, clearcoat: 1 });
@@ -115,7 +136,7 @@ function draw() { renderer.render(scene, camera); }
 export function mount(el, ratio) {
   if (!renderer) {
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true, powerPreference: 'low-power' });
     } catch (e) { renderer = null; return false; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
@@ -131,7 +152,7 @@ export function mount(el, ratio) {
     const fill = new THREE.DirectionalLight(0xfff3ec, 0.5); fill.position.set(-4, 1, 2); scene.add(fill);
     scene.add(new THREE.HemisphereLight(0xffffff, 0xf3e6dc, 0.55));
     camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-    camera.position.set(0, 1.35, 7.4); camera.lookAt(0, -0.02, 0);
+    camera.position.set(0, 1.0, 5.4); camera.lookAt(0, -0.1, 0);   // the whole pig stays in frame at every turn, ~70% of the width
     build();
   }
   if (!checked) {   // if this device can't build the glass shader, fall back to plain see-through glass
@@ -141,7 +162,7 @@ export function mount(el, ratio) {
       pig.traverse((o) => { if (o.material && o.material.onBeforeCompile && o.material.vertexColors) { o.material.onBeforeCompile = () => {}; o.material.needsUpdate = true; } });
     }
   }
-  const w = Math.max(120, el.clientWidth || 200), h = Math.round(w * 0.95);
+  const w = Math.max(160, el.clientWidth || 320), h = Math.round(w * 0.85);
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (Math.abs(ratio - coinRatio) > 0.001) buildCoins(ratio);

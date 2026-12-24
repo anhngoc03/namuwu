@@ -2866,3 +2866,9 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 @keyframes fundsSkel{ from{ opacity:.35; } to{ opacity:.8; } }
 @media (prefers-reduced-motion: reduce){ .funds-skel{ animation:none; } }
 .is-skel .pill-btn[disabled], .is-skel .funds-gear[disabled]{ opacity:.55; cursor:default; }
+
+/* the Nguồn pig floats on the page background, big and centred, above its card (no frame, no fill) */
+.funds-pig-stage{ width:min(100%, 480px); margin:0 auto 4px; background:transparent; border:0; box-shadow:none; padding:0; }
+.funds-pig-stage .fp-3d{ background:transparent; }
+.funds-pig-stage .fp-canvas{ background:transparent; }
+.funds-pig-stage .fp-flat{ width:72%; margin:0 auto; }

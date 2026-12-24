@@ -125,7 +125,7 @@ export function sdf(x, y, z) {
 
 /* ---------- colour of the surface at a point: [r, g, b, alpha] ---------- */
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const GLASS = [0.95, 0.97, 1.0, 0.16], PINK = [0.98, 0.71, 0.77, 0.94], PINK_SIDE = [0.98, 0.77, 0.82, 0.8], NOSTRIL = [0.78, 0.42, 0.5, 1], BLUSH = [1.0, 0.62, 0.71, 0.62];
+const GLASS = [0.93, 0.96, 1.0, 0.12], PINK = [0.98, 0.71, 0.77, 0.94], PINK_SIDE = [0.98, 0.77, 0.82, 0.8], NOSTRIL = [0.78, 0.42, 0.5, 1], BLUSH = [1.0, 0.62, 0.71, 0.62];
 const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t, p[3] + (q[3] - p[3]) * t];
 export const CHEEK = [0.68, -0.03];
 export function colorAt(x, y, z) {
