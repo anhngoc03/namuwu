@@ -11,7 +11,7 @@
  */
 import * as THREE from './three.module.min.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
-import { A, B, C, pigMesh, frontPoint } from './pigshape.js?v=2';
+import { A, B, C, pigMesh, frontPoint } from './pigshape.js?v=3';
 
 let renderer = null, scene, camera, pig, coins = null, coinRatio = -1, checked = false, shaderFailed = false;
 const COIN_R = 0.22, COIN_T = 0.055;   // coin Ø 15 mm against a ~115 mm body
@@ -162,7 +162,7 @@ export function mount(el, ratio) {
       pig.traverse((o) => { if (o.material && o.material.onBeforeCompile && o.material.vertexColors) { o.material.onBeforeCompile = () => {}; o.material.needsUpdate = true; } });
     }
   }
-  const w = Math.max(160, el.clientWidth || 320), h = Math.round(w * 0.85);
+  const w = Math.max(120, el.clientWidth || 200), h = Math.round(w * 0.85);
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (Math.abs(ratio - coinRatio) > 0.001) buildCoins(ratio);
