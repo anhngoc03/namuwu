@@ -2872,3 +2872,20 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
 .funds-pig-stage .fp-3d{ background:transparent; }
 .funds-pig-stage .fp-canvas{ background:transparent; }
 .funds-pig-stage .fp-flat{ width:72%; margin:0 auto; }
+
+/* Nguồn: the pig and its numbers side by side, half and half, on the page background (no card) */
+.funds-hero{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.funds-hero .funds-pig-stage{ flex:1 1 50%; width:auto; max-width:none; margin:0; display:flex; justify-content:center; }
+.funds-hero .funds-pig-stage .fp-3d{ width:min(100%, 300px); }
+.funds-hero .funds-source{ flex:1 1 50%; min-width:0; background:transparent; border:0; box-shadow:none; padding:0 44px 0 0; margin:0; text-align:left; display:block; }
+.funds-hero .funds-source .funds-eye{ top:0; right:0; }
+.funds-hero .funds-actions{ justify-content:flex-start; }
+#expense-overview-subline{ display:none; }
+@media (max-width:760px){
+  .funds-hero{ gap:8px; }
+  .funds-hero .funds-source{ padding:0 36px 0 0; }
+  .funds-hero .funds-source-bal{ font-size:26px; }
+  .funds-hero .funds-actions{ gap:6px; }
+  .funds-hero .funds-actions .pill-btn{ padding:7px 12px; font-size:13px; }
+}
+.funds-hero .funds-source:hover{ box-shadow:none; }
