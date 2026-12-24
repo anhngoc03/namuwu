@@ -2889,3 +2889,8 @@ i.e{ background:#f6a9bd; } i.m{ background:#a6d8e8; }
   .funds-hero .funds-actions .pill-btn{ padding:7px 12px; font-size:13px; }
 }
 .funds-hero .funds-source:hover{ box-shadow:none; }
+
+/* a fund's accounts: a plain list, one per line, left-aligned (no chip frames) */
+.funds-card .funds-chips{ display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:8px 0 4px; justify-content:flex-start; }
+.funds-card .funds-chip{ background:none; padding:0; border-radius:0; font-size:13px; gap:8px; text-align:left; }
+.funds-card .funds-chip .expense-wallet-dot{ width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
