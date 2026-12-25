@@ -35,37 +35,71 @@ function hsModal(id, on) { document.getElementById(id).classList.toggle('active'
 function hsErr(box) { return function (e) { if (box) box.innerHTML = '<div class="st-empty">' + studyEsc(e.message) + '</div>'; else toast(e.message); }; }
 
 /* ======================= NOTES ======================= */
-var notesState = { notes: [], field: '', q: '', edit: null, undo: null };
+var notesState = { notes: [], book: null, q: '', edit: null, undo: null };
 function openNotes() {
   showView('notes-view');
+  notesState.book = null;
   var box = document.getElementById('notes-main');
   studyWait(box, 'Opening your notes…');
   studyCall('getNotesData').then(function (d) { notesState.notes = d.notes || []; notesRender(); }).catch(hsErr(box));
 }
 function notesFields() {
-  var f = {}; notesState.notes.forEach(function (n) { f[n.field] = (f[n.field] || 0) + 1; });
-  return Object.keys(f).sort().map(function (k) { return { name: k, n: f[k] }; });
-}
-function notesRender() {
-  var fields = notesFields(), q = notesState.q.toLowerCase();
-  document.getElementById('notes-fields').innerHTML = '<button type="button" class="hs-chip' + (!notesState.field ? ' on' : '') + '" data-nf="">All · ' + notesState.notes.length + '</button>' +
-    fields.map(function (f) { return '<button type="button" class="hs-chip' + (notesState.field === f.name ? ' on' : '') + '" data-nf="' + studyEsc(f.name) + '">' + studyEsc(f.name) + ' · ' + f.n + '</button>'; }).join('');
-  document.getElementById('note-fields-list').innerHTML = fields.map(function (f) { return '<option value="' + studyEsc(f.name) + '">'; }).join('');
-  var list = notesState.notes.filter(function (n) {
-    return (!notesState.field || n.field === notesState.field) && (!q || (n.title + ' ' + n.body + ' ' + n.field).toLowerCase().indexOf(q) >= 0);
+  var f = {};
+  notesState.notes.forEach(function (n) {
+    var k = n.field || '', x = f[k] || (f[k] = { name: k, n: 0, pinned: false, at: '' });
+    x.n++; if (n.pinned) x.pinned = true; if (String(n.updatedAt || '') > x.at) x.at = String(n.updatedAt || '');
   });
-  var box = document.getElementById('notes-main');
-  if (!notesState.notes.length) { box.innerHTML = '<div class="st-empty"><b>No notes yet</b><span>Keep notes by field — work, Japanese, recipes, ideas…</span><button type="button" class="pill-btn" data-nn="1">+ Note</button></div>'; return; }
-  if (!list.length) { box.innerHTML = '<div class="st-empty">Nothing matches “' + studyEsc(notesState.q) + '”</div>'; return; }
-  box.innerHTML = '<div class="hs-grid">' + list.map(function (n) {
+  return Object.keys(f).sort(function (a, b) { return (a === '') - (b === '') || a.localeCompare(b); }).map(function (k) { return f[k]; });
+}
+function notesBookName(f) { return f || 'Unsorted'; }
+// every topic is a book; its look (colour, height, label) comes from its name so it never jumps around
+var NOTES_BOOK_COLORS = ['#2f3e5c', '#2c6b66', '#3c7d78', '#b8636b', '#2f5f45', '#8c2f35', '#a33a3f', '#b88d5a', '#c9a46a', '#e3d7bd', '#2f7a7a', '#c99a2e', '#5a3a63', '#6b4a3a'];
+function notesHash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function notesBook(f) {
+  var h = notesHash(f.name || '~unsorted'), color = NOTES_BOOK_COLORS[h % NOTES_BOOK_COLORS.length];
+  var light = /^#(e3|c9|b8)/.test(color);
+  var len = notesBookName(f.name).length, long = len > 13;
+  var tall = Math.min(1, 0.78 + ((h >>> 5) % 15) / 100 + (long ? 0.08 : 0)).toFixed(2), wide = Math.min(64, 30 + Math.min(f.n, 10) * 2.6 + ((h >>> 11) % 8));
+  var lab = (h >>> 15) % 3;
+  if (lab === 1 && len > 12) lab = 0;   // wide uppercase letters only for short names
+  return '<button type="button" class="nb-book' + (light ? ' light' : '') + (f.pinned ? ' ribbon' : '') + '" data-book="' + studyEsc(f.name) + '" ' +
+    'style="--c:' + color + ';--h:' + tall + ';--w:' + Math.round(wide) + '" title="' + studyEsc(notesBookName(f.name)) + ' · ' + f.n + '">' +
+    '<span class="nb-label nb-l' + lab + (len > 18 ? ' nb-small' : '') + '">' + studyEsc(notesBookName(f.name)) + '</span></button>';
+}
+function notesShelf(fields) {
+  var cat = window.ShopArt && ShopArt.url('cat_sit', 2);
+  return '<div class="nb-shelf">' + fields.map(function (f) { return '<div class="nb-slot">' + notesBook(f) + '</div>'; }).join('') +
+    (cat ? '<div class="nb-slot nb-pet"><img src="' + cat.url + '" width="' + cat.w + '" height="' + cat.h + '" alt=""></div>' : '') + '</div>';
+}
+function notesCards(list, showField) {
+  return '<div class="hs-grid">' + list.map(function (n) {
     var snip = n.body.replace(/[#*\-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
     return '<button type="button" class="hs-note" data-note="' + n.id + '">' + (n.pinned ? '<i class="hs-pin">Pinned</i>' : '') +
-      '<small>' + studyEsc(n.field) + '</small><b>' + studyEsc(n.title || snip.slice(0, 40) || 'Untitled') + '</b><span>' + studyEsc(snip) + '</span>' +
+      (showField ? '<small>' + studyEsc(notesBookName(n.field)) + '</small>' : '') + '<b>' + studyEsc(n.title || snip.slice(0, 40) || 'Untitled') + '</b><span>' + studyEsc(snip) + '</span>' +
       '<em>' + hsDay(String(n.updatedAt || '').slice(0, 10)) + '</em></button>';
   }).join('') + '</div>';
 }
+function notesRender() {
+  var fields = notesFields(), q = notesState.q.toLowerCase(), box = document.getElementById('notes-main');
+  document.getElementById('note-fields-list').innerHTML = fields.filter(function (f) { return f.name; }).map(function (f) { return '<option value="' + studyEsc(f.name) + '">'; }).join('');
+  var byPin = function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); };
+  if (q) {
+    var hits = notesState.notes.filter(function (n) { return (n.title + ' ' + n.body + ' ' + n.field).toLowerCase().indexOf(q) >= 0; }).sort(byPin);
+    box.innerHTML = hits.length ? notesCards(hits, true) : '<div class="st-empty">Nothing matches “' + studyEsc(notesState.q) + '”</div>';
+    return;
+  }
+  if (notesState.book !== null) {
+    var name = notesState.book, inBook = notesState.notes.filter(function (n) { return (n.field || '') === name; }).sort(byPin);
+    if (!inBook.length) { notesState.book = null; return notesRender(); }
+    var c = NOTES_BOOK_COLORS[notesHash(name || '~unsorted') % NOTES_BOOK_COLORS.length];
+    box.innerHTML = '<div class="nb-open" style="--c:' + c + '"><button type="button" class="nb-back" data-shelf="1" aria-label="Back to the shelf">‹</button>' +
+      '<div class="nb-cover"><b>' + studyEsc(notesBookName(name)) + '</b><small>' + inBook.length + ' note' + (inBook.length > 1 ? 's' : '') + '</small></div></div>' + notesCards(inBook, false);
+    return;
+  }
+  box.innerHTML = notesShelf(fields) + (notesState.notes.length ? '' : '<div class="st-empty"><b>No books yet</b><span>Each topic becomes a book — work, Japanese, recipes, ideas…</span><button type="button" class="pill-btn" data-nn="1">+ Note</button></div>');
+}
 function noteOpen(n) {
-  notesState.edit = n ? Object.assign({}, n) : { id: null, field: notesState.field || '', title: '', body: '', pinned: false };
+  notesState.edit = n ? Object.assign({}, n) : { id: null, field: notesState.book || '', title: '', body: '', pinned: false };
   notesState.undo = null;
   var e = notesState.edit;
   document.getElementById('note-field').value = e.field; document.getElementById('note-title').value = e.title;
@@ -283,9 +317,10 @@ function housesWire() {
   // notes
   $('notes-new').onclick = function () { noteOpen(null); };
   $('notes-q').oninput = function () { notesState.q = this.value; notesRender(); };
-  $('notes-fields').onclick = function (e) { var b = e.target.closest('[data-nf]'); if (!b) return; notesState.field = b.dataset.nf; notesRender(); };
   $('notes-main').onclick = function (e) {
     if (e.target.closest('[data-nn]')) { noteOpen(null); return; }
+    if (e.target.closest('[data-shelf]')) { notesState.book = null; notesRender(); return; }
+    var bk = e.target.closest('[data-book]'); if (bk) { notesState.book = bk.dataset.book; notesRender(); window.scrollTo(0, 0); return; }
     var b = e.target.closest('[data-note]'); if (!b) return;
     noteOpen(notesState.notes.filter(function (n) { return n.id === Number(b.dataset.note); })[0]);
   };
