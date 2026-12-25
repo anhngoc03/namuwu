@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;600;700&family=Baloo+2:wght@500;700&family=Dancing+Script:wght@600;700&family=Henny+Penny&family=Noto+Sans+Warang+Citi&family=VT323&family=Pixelify+Sans:wght@400;600&family=Noto+Serif:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/PrettyOnTheInside.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=96">
+  <link rel="stylesheet" href="/style.css?v=97">
   <link rel="stylesheet" href="/cute.css?v=79">
   <script src="/theme.js?v=79"></script>
 </head>
@@ -859,7 +859,28 @@
         <div class="hs-row2"><input type="text" id="note-field" list="note-fields-list" maxlength="60" placeholder="Field (e.g. Work, Japanese, Recipes)" autocomplete="off"><label class="hs-pinlbl"><input type="checkbox" id="note-pin"> Pin</label></div>
         <datalist id="note-fields-list"></datalist>
         <input type="text" id="note-title" maxlength="200" placeholder="Title" autocomplete="off">
-        <textarea id="note-body" rows="12" placeholder="Write anything… (## heading, - list, **bold**)"></textarea>
+        <div class="ne-bar" id="note-bar" aria-label="Formatting">
+          <button type="button" data-ne="bold" title="Bold"><b>B</b></button>
+          <button type="button" data-ne="italic" title="Italic"><i>I</i></button>
+          <span class="ne-sep"></span>
+          <span class="ne-colors">
+          <button type="button" class="ne-color" data-ne-color="#222222" style="--c:#222222" title="Black"></button>
+          <button type="button" class="ne-color" data-ne-color="#e53935" style="--c:#e53935" title="Red"></button>
+          <button type="button" class="ne-color" data-ne-color="#fb8c00" style="--c:#fb8c00" title="Orange"></button>
+          <button type="button" class="ne-color" data-ne-color="#f9a825" style="--c:#f9a825" title="Yellow"></button>
+          <button type="button" class="ne-color" data-ne-color="#43a047" style="--c:#43a047" title="Green"></button>
+          <button type="button" class="ne-color" data-ne-color="#1e88e5" style="--c:#1e88e5" title="Blue"></button>
+          <button type="button" class="ne-color" data-ne-color="#8e24aa" style="--c:#8e24aa" title="Purple"></button>
+          </span>
+          <span class="ne-sep"></span>
+          <button type="button" data-ne="table" title="Insert a table">▦ Table</button>
+        </div>
+        <div class="ne-bar ne-tbl" id="note-tbl" hidden>
+          <span>Table:</span>
+          <button type="button" data-ne="row+">+ Row</button><button type="button" data-ne="col+">+ Column</button>
+          <button type="button" data-ne="row-">− Row</button><button type="button" data-ne="col-">− Column</button>
+        </div>
+        <div id="note-body" class="ne-ed st-body" contenteditable="true" data-own-enter data-ph="Write anything…"></div>
       </div>
       <div class="modal-actions">
         <button class="pill-btn secondary" id="note-del">Delete</button>
@@ -1656,7 +1677,7 @@
   <script src="/foodart.js?v=79"></script>
   <script src="/love.js?v=79"></script>
   <script src="/lovefund.js?v=79"></script>
-  <script src="/houses.js?v=79"></script>
+  <script src="/houses.js?v=80"></script>
   <script src="/shopart.js?v=79"></script>
   <script src="/store.js?v=79"></script>
   <script src="/yearbudget.js?v=79"></script>

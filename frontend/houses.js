@@ -71,9 +71,44 @@ function notesShelf(fields) {
   return '<div class="nb-shelf">' + fields.map(function (f) { return '<div class="nb-slot">' + notesBook(f) + '</div>'; }).join('') +
     (cat ? '<div class="nb-slot nb-pet"><img src="' + cat.url + '" width="' + cat.w + '" height="' + cat.h + '" alt=""></div>' : '') + '</div>';
 }
+/* ---- note body: rich text (bold, italic, colour, tables) kept as cleaned HTML behind a marker;
+   older notes are the plain "## heading / - list / **bold**" text and still open fine ---- */
+var NOTE_HTML = '<!--html-->';
+var NOTE_TAGS = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', BR: 'br', P: 'p', DIV: 'div', UL: 'ul', OL: 'ol', LI: 'li', H3: 'h4', H4: 'h4', TABLE: 'table', THEAD: 'tbody', TBODY: 'tbody', TR: 'tr', TD: 'td', TH: 'td', SPAN: 'span', FONT: 'span' };
+function noteIsHtml(body) { return String(body || '').indexOf(NOTE_HTML) === 0; }
+function noteColor(el) {
+  var c = String(el.getAttribute('color') || (el.style && el.style.color) || '').trim().toLowerCase();
+  return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/.test(c) ? c : '';
+}
+// keep only the tags above, with a text colour as the one style; everything else is dropped (its text stays)
+function noteClean(html) {
+  var t = document.createElement('template'); t.innerHTML = String(html || '');
+  var walk = function (src, dst) {
+    Array.prototype.forEach.call(src.childNodes, function (n) {
+      if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); return; }
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT)$/.test(n.tagName)) return;
+      var tag = NOTE_TAGS[n.tagName], st = n.style || {}, into = dst;
+      if (st.fontWeight === 'bold' || Number(st.fontWeight) >= 600) { var bb = document.createElement('b'); into.appendChild(bb); into = bb; }
+      if (st.fontStyle === 'italic') { var ii = document.createElement('i'); into.appendChild(ii); into = ii; }
+      var c = noteColor(n);
+      if (!tag) { if (c) { var cs = document.createElement('span'); cs.style.color = c; into.appendChild(cs); into = cs; } walk(n, into); return; }
+      var el = document.createElement(tag);
+      if (c) el.style.color = c;
+      into.appendChild(el);
+      if (tag !== 'br') walk(n, el);
+    });
+  };
+  var out = document.createElement('div'); walk(t.content, out); return out.innerHTML;
+}
+function noteToHtml(body) { return noteIsHtml(body) ? noteClean(String(body).slice(NOTE_HTML.length)) : studyMd(body); }
+function noteText(body) {
+  if (!noteIsHtml(body)) return String(body || '').replace(/[#*\-]/g, ' ');
+  var d = document.createElement('div'); d.innerHTML = noteToHtml(body).replace(/<(br|\/p|\/div|\/li|\/td|\/tr|\/h4)>/g, ' $&');
+  return d.textContent;
+}
 function notesCards(list, showField) {
   return '<div class="hs-grid">' + list.map(function (n) {
-    var snip = n.body.replace(/[#*\-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    var snip = noteText(n.body).replace(/\s+/g, ' ').trim().slice(0, 160);
     return '<button type="button" class="hs-note" data-note="' + n.id + '">' + (n.pinned ? '<i class="hs-pin">Pinned</i>' : '') +
       (showField ? '<small>' + studyEsc(notesBookName(n.field)) + '</small>' : '') + '<b>' + studyEsc(n.title || snip.slice(0, 40) || 'Untitled') + '</b><span>' + studyEsc(snip) + '</span>' +
       '<em>' + hsDay(String(n.updatedAt || '').slice(0, 10)) + '</em></button>';
@@ -84,7 +119,7 @@ function notesRender() {
   document.getElementById('note-fields-list').innerHTML = fields.filter(function (f) { return f.name; }).map(function (f) { return '<option value="' + studyEsc(f.name) + '">'; }).join('');
   var byPin = function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); };
   if (q) {
-    var hits = notesState.notes.filter(function (n) { return (n.title + ' ' + n.body + ' ' + n.field).toLowerCase().indexOf(q) >= 0; }).sort(byPin);
+    var hits = notesState.notes.filter(function (n) { return (n.title + ' ' + noteText(n.body) + ' ' + n.field).toLowerCase().indexOf(q) >= 0; }).sort(byPin);
     box.innerHTML = hits.length ? notesCards(hits, true) : '<div class="st-empty">Nothing matches “' + studyEsc(notesState.q) + '”</div>';
     return;
   }
@@ -103,8 +138,9 @@ function noteOpen(n) {
   notesState.undo = null;
   var e = notesState.edit;
   document.getElementById('note-field').value = e.field; document.getElementById('note-title').value = e.title;
-  document.getElementById('note-body').value = e.body; document.getElementById('note-pin').checked = !!e.pinned;
+  document.getElementById('note-body').innerHTML = noteToHtml(e.body); document.getElementById('note-pin').checked = !!e.pinned;
   document.getElementById('note-del').hidden = !e.id;
+  noteRange = null; document.getElementById('note-tbl').hidden = true;
   noteMode(e.id ? 'read' : 'edit');
   hsModal('note-modal');
 }
@@ -113,9 +149,78 @@ function noteMode(m) {
   document.getElementById('note-read').hidden = !read; document.getElementById('note-form').hidden = read;
   document.getElementById('note-edit').hidden = !read; document.getElementById('note-save').hidden = read;
   document.getElementById('note-head').textContent = read ? (e.title || 'Note') : (e.id ? 'Edit note' : 'New note');
-  if (read) document.getElementById('note-read').innerHTML = '<small class="hs-badge">' + studyEsc(e.field) + '</small>' + studyMd(e.body);
+  if (read) document.getElementById('note-read').innerHTML = '<small class="hs-badge">' + studyEsc(e.field) + '</small>' + noteToHtml(e.body);
 }
-function noteRead() { var v = function (id) { return document.getElementById(id).value; }; return { id: notesState.edit.id, field: v('note-field'), title: v('note-title'), body: v('note-body'), pinned: document.getElementById('note-pin').checked }; }
+function noteRead() { var v = function (id) { return document.getElementById(id).value; }; return { id: notesState.edit.id, field: v('note-field'), title: v('note-title'), body: noteBodyOut(), pinned: document.getElementById('note-pin').checked }; }
+function noteBodyOut() {
+  var ed = document.getElementById('note-body'), html = noteClean(ed.innerHTML);
+  return (ed.textContent.trim() || /<table/i.test(html)) ? NOTE_HTML + html : '';
+}
+/* ---- the editor's toolbar ---- */
+var noteRange = null;
+function noteEd() { return document.getElementById('note-body'); }
+function noteCell() {
+  var n = noteRange && noteRange.startContainer; if (!n) return null;
+  var el = n.nodeType === 1 ? n : n.parentNode, td = el && el.closest && el.closest('td');
+  return td && noteEd().contains(td) ? td : null;
+}
+function noteRestore() {
+  var ed = noteEd(), sel = window.getSelection();
+  // still typing in the editor (desktop): leave the caret alone, or a pending bold/italic/colour is lost
+  if (document.activeElement === ed && sel.rangeCount && ed.contains(sel.getRangeAt(0).startContainer)) return;
+  ed.focus();
+  if (noteRange && ed.contains(noteRange.startContainer)) { var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(noteRange); }
+}
+function noteTableOp(op) {
+  var td = noteCell(); if (!td) return;
+  var tr = td.parentNode, table = tr.closest('table'), idx = Array.prototype.indexOf.call(tr.children, td), rows = table.querySelectorAll('tr');
+  var cell = function () { var c = document.createElement('td'); c.appendChild(document.createElement('br')); return c; };
+  if (op === 'row+') { var nr = document.createElement('tr'); for (var k = 0; k < tr.children.length; k++) nr.appendChild(cell()); tr.parentNode.insertBefore(nr, tr.nextSibling); }
+  else if (op === 'col+') Array.prototype.forEach.call(rows, function (r) { r.insertBefore(cell(), r.children[idx + 1] || null); });
+  else if (op === 'row-') { tr.remove(); if (!table.querySelector('tr')) table.remove(); }
+  else if (op === 'col-') { Array.prototype.forEach.call(rows, function (r) { if (r.children[idx]) r.children[idx].remove(); if (!r.children.length) r.remove(); }); if (!table.querySelector('td')) table.remove(); }
+  noteRange = null; noteSync();
+}
+function noteCmd(b) {
+  noteRestore();
+  try { document.execCommand('styleWithCSS', false, false); } catch (e) {}
+  var c = b.dataset.neColor, op = b.dataset.ne;
+  if (c) document.execCommand('foreColor', false, c);
+  else if (op === 'bold' || op === 'italic') document.execCommand(op);
+  else if (op === 'table') {
+    var row = '<tr>' + '<td><br></td><td><br></td><td><br></td>' + '</tr>';
+    document.execCommand('insertHTML', false, '<table><tbody><tr><td id="ne-new"><br></td><td><br></td><td><br></td></tr>' + row + row + '</tbody></table><p><br></p>');
+    var first = document.getElementById('ne-new');
+    if (first) {   // put the caret in the first cell
+      first.removeAttribute('id');
+      var r = document.createRange(); r.setStart(first, 0); r.collapse(true);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); noteRange = r.cloneRange();
+    }
+  } else noteTableOp(op);
+  noteSync();
+}
+function noteSync() {
+  var sel = window.getSelection(), ed = noteEd();
+  if (sel.rangeCount && ed.contains(sel.getRangeAt(0).startContainer)) noteRange = sel.getRangeAt(0).cloneRange();
+  document.getElementById('note-tbl').hidden = !noteCell();
+  ['bold', 'italic'].forEach(function (k) {
+    var on = false; try { on = noteRange && document.queryCommandState(k); } catch (e) {}
+    document.querySelector('#note-bar [data-ne="' + k + '"]').classList.toggle('on', !!on);
+  });
+}
+function noteEditorWire() {
+  var ed = noteEd();
+  ['note-bar', 'note-tbl'].forEach(function (id) {
+    var bar = document.getElementById(id);
+    bar.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });   // keep the text selected
+    bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) noteCmd(b); });
+  });
+  document.addEventListener('selectionchange', function () { if (document.getElementById('note-modal').classList.contains('active')) noteSync(); });
+  ed.addEventListener('paste', function (e) {   // pasted text comes in plain, so other apps' styling doesn't tag along
+    var t = e.clipboardData && e.clipboardData.getData('text/plain'); if (t == null) return;
+    e.preventDefault(); document.execCommand('insertText', false, t);
+  });
+}
 function noteSave() {
   var n = noteRead();
   studyCall('saveNote', n).then(function (d) { notesState.notes = d.notes || []; notesRender(); hsModal('note-modal', false); toast('Saved ✿'); }).catch(hsErr());
@@ -324,6 +429,7 @@ function housesWire() {
     var b = e.target.closest('[data-note]'); if (!b) return;
     noteOpen(notesState.notes.filter(function (n) { return n.id === Number(b.dataset.note); })[0]);
   };
+  noteEditorWire();
   $('note-close').onclick = function () { hsModal('note-modal', false); };
   $('note-edit').onclick = function () { noteMode('edit'); };
   $('note-save').onclick = noteSave;
